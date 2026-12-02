@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conduct &amp; Grievance Management - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .case-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .review-form-grid {
+            display: grid;
+            grid-template-columns: 180px 180px 1fr auto;
+            gap: 0.65rem;
+            align-items: end;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 0.85rem;
+        }
+        @media (max-width: 900px) {
+            .review-form-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 560px) {
+            .review-form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Conduct &amp; Grievance Management</h1>
+                <p>Strict Admin-only workspace separated from maintenance complaints. Allegations remain neutral until reviewed.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/admin/dashboard" class="btn-secondary">&larr; Admin Dashboard</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-box">
+                    {% for cat, msg in messages %}
+                    <div class="alert-item {% if cat == 'success' %}alert-success{% else %}alert-error{% endif %}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Total Conduct Reports</span></div>
+                    <div class="metric-bottom"><span class="metric-value">{{ summary.total }}</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Submitted / Under Review</span></div>
+                    <div class="metric-bottom"><span class="metric-value" style="color:var(--warning);">{{ summary.awaiting_review }}</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Active Investigation</span></div>
+                    <div class="metric-bottom"><span class="metric-value" style="color:var(--info);">{{ summary.in_investigation }}</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Resolved / Closed</span></div>
+                    <div class="metric-bottom"><span class="metric-value" style="color:var(--success);">{{ summary.closed }}</span></div>
+                </div>
+            </section>
+
+            <section class="filter-bar">
+                <form method="GET" action="/admin/grievances" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:end; width:100%;">
+                    <div class="filter-field">
+                        <label>Status</label>
+                        <select name="status" class="form-select">
+                            <option value="All">All Statuses</option>
+                            {% for st in statuses %}
+                            <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label>Category</label>
+                        <select name="category" class="form-select">
+                            <option value="All">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label>Reporting Mode</label>
+                        <select name="mode" class="form-select">
+                            <option value="All">All Modes</option>
+                            <option value="Anonymous" {% if mode_filter == 'Anonymous' %}selected{% endif %}>Anonymous</option>
+                            <option value="Confidential" {% if mode_filter == 'Confidential' %}selected{% endif %}>Confidential</option>
+                            <option value="Staff Report" {% if mode_filter == 'Staff Report' %}selected{% endif %}>Staff Report</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary">Apply Filters</button>
+                    <a href="/admin/grievances" class="btn-secondary">Reset</a>
+                </form>
+            </section>
+
+            {% if grievances %}
+                {% for g in grievances %}
+                <article class="case-card">
+                    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.65rem; align-items:center;">
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                            <span class="tracking-code">{{ g.tracking_code }}</span>
+                            {% if g.reporting_mode == 'Anonymous' %}
+                                <span class="badge-pill" style="background:var(--surface-muted); color:var(--text-heading); border-color:var(--border-strong);">Anonymous</span>
+                            {% elif g.reporting_mode == 'Confidential' %}
+                                <span class="badge-pill" style="background:var(--purple-bg); color:var(--purple); border-color:var(--purple-border);">Confidential</span>
+                            {% else %}
+                                <span class="badge-pill" style="background:var(--warning-bg); color:var(--warning); border-color:var(--warning-border);">Staff Report</span>
+                            {% endif %}
+                            <strong style="color:var(--text-heading);">{{ g.grievance_category }}</strong>
+                        </div>
+                        <span class="status-badge in-progress">Status: {{ g.status }}</span>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; background:var(--surface-subtle); border:1px solid var(--border-light); border-radius:10px; padding:0.75rem 0.9rem; font-size:0.83rem;">
+                        <div>
+                            <div style="font-size:0.71rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Reporter Identity</div>
+                            {% if g.reporting_mode == 'Anonymous' %}
+                                <div style="font-weight:700; color:var(--text-heading);">Anonymous Reporter (Identity Not Stored)</div>
+                            {% elif g.reporting_mode == 'Confidential' %}
+                                <div style="font-weight:700; color:var(--purple);">{{ g.reporter_student_name or 'Student' }} ({{ g.reporter_student_college_id or 'N/A' }})</div>
+                                <div style="color:var(--text-muted);">{{ g.reporter_student_email or '' }}</div>
+                            {% else %}
+                                <div style="font-weight:700; color:var(--warning);">{{ g.reporter_staff_name or 'Staff Member' }} ({{ g.reporter_staff_code or 'Staff' }})</div>
+                                <div style="color:var(--text-muted);">{{ g.reporter_staff_email or '' }}</div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <div style="font-size:0.71rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Reported / Subject Party</div>
+                            <div style="font-weight:700; color:var(--text-heading);">{{ g.accused_person_type }}: {{ g.accused_person_name or g.accused_student_name or g.accused_staff_name or 'Specified in Report' }}</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.71rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Incident Details</div>
+                            <div>Date: <strong>{{ g.incident_date }}</strong> &bull; Location: <strong>{{ g.location }}</strong></div>
+                            <div style="color:var(--text-muted);">Filed: {{ g.created_at }}</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size:0.88rem; line-height:1.55; color:var(--text-body); background:#ffffff; border:1px solid var(--border-light); border-radius:8px; padding:0.75rem;">
+                        {{ g.description }}
+                    </div>
+
+                    {% if g.evidence_filename %}
+                    <div style="font-size:0.83rem;">
+                        Private Evidence Attachment:
+                        <a href="/admin/grievances/{{ g.id }}/evidence" target="_blank" style="color:var(--primary); font-weight:700; text-decoration:underline;">View Evidence File (Admin Only) &nearr;</a>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" action="/admin/grievances/{{ g.id }}/update" class="review-form-grid">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.2rem;">Case Status</label>
+                            <select name="status" class="form-select" style="width:100%;">
+                                {% for st in statuses %}
+                                <option value="{{ st }}" {% if g.status == st %}selected{% endif %}>{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.2rem;">Action Type</label>
+                            <select name="update_type" class="form-select" style="width:100%;">
+                                <option value="Status Update">Status Update</option>
+                                <option value="Investigation Note">Investigation Note</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.2rem;">Investigation Notes / Review Remarks</label>
+                            <input type="text" name="admin_remarks" class="form-control" style="width:100%;" value="{{ g.admin_remarks or '' }}" placeholder="Required for Investigation Note, Resolved, or Rejected...">
+                        </div>
+                        <button type="submit" class="btn-primary">Save Review</button>
+                    </form>
+
+                    {% if g.updates %}
+                    <details style="font-size:0.82rem; color:var(--text-body);">
+                        <summary style="cursor:pointer; font-weight:700; color:var(--text-heading);">Case Audit History ({{ g.updates|length }} entries)</summary>
+                        <ul style="margin:0.45rem 0 0 1.25rem; display:flex; flex-direction:column; gap:0.25rem;">
+                            {% for u in g.updates %}
+                            <li><strong>{{ u.update_type }}</strong> by <em>{{ u.updated_by }}</em> ({{ u.created_at }}): {{ u.remarks }}</li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            {% else %}
+                <div class="case-card" style="text-align:center; padding:2.5rem 1rem; color:var(--text-muted);">
+                    No conduct or grievance reports match the current filters.
+                </div>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>

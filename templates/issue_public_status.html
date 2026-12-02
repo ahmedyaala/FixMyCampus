@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Issue Status Reference - {{ issue.tracking_id }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .public-status-container {
+            max-width: 740px;
+            width: 100%;
+            margin: 1.75rem auto 3rem;
+            padding: 0 1.25rem;
+        }
+        .status-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 1.75rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .badge-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1.15rem 0;
+        }
+        .lbl { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 0.18rem; }
+        .val { font-size: 0.9rem; font-weight: 700; color: var(--text-heading); }
+        .actions { display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.25rem; }
+        @media (max-width: 560px) {
+            .info-grid { grid-template-columns: 1fr; }
+            .status-card { padding: 1.25rem; }
+        }
+    </style>
+</head>
+<body>
+    <header class="portal-navbar">
+        <div class="portal-nav-inner">
+            <a href="/" class="portal-brand">
+                <span class="portal-brand-text">FixMy<span>Campus</span></span>
+                <span class="portal-role-pill">Issue Tracking</span>
+            </a>
+            <nav class="portal-nav-links">
+                <a href="/dashboard" class="portal-nav-link">Student Dashboard</a>
+                <a href="/report" class="portal-nav-link primary-cta">Report Issue</a>
+                <a href="/" class="portal-nav-link">&larr; Home</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="public-status-container">
+        <div class="status-card">
+            <div class="badge-row">
+                <span class="tracking-code">{{ issue.tracking_id }}</span>
+                <span class="status-badge {{ (issue.status or 'Pending')|lower|replace(' ', '-') }}">Status: {{ issue.status }}</span>
+            </div>
+            <h1 style="font-size:1.35rem; font-weight:800; color:var(--text-heading); margin-bottom:0.3rem;">{{ issue.issue_title }}</h1>
+            <p style="font-size:0.84rem; color:var(--text-muted);">Public facility issue status reference (reporter personal details are protected).</p>
+
+            <div class="info-grid">
+                <div><div class="lbl">Category</div><div class="val">{{ issue.issue_category }}</div></div>
+                <div><div class="lbl">Location</div><div class="val">{{ issue.campus_location }}</div></div>
+                <div><div class="lbl">Priority</div><div class="val">{{ issue.priority or 'Medium' }}</div></div>
+                <div><div class="lbl">Assigned Department</div><div class="val">{{ issue.department_name or issue.suggested_department or 'Campus Facilities' }}</div></div>
+                <div><div class="lbl">Submitted On</div><div class="val">{{ issue.submitted_at }}</div></div>
+                <div><div class="lbl">Progress</div><div class="val">{{ issue.work_progress or 15 }}%</div></div>
+            </div>
+
+            {% if issue.admin_remarks %}
+            <div class="alert-item alert-info">
+                <span><strong>Latest Facility Update:</strong> {{ issue.admin_remarks }}</span>
+            </div>
+            {% endif %}
+
+            <div class="actions">
+                <a href="/dashboard" class="btn-primary">Back to Student Dashboard</a>
+                <a href="/report" class="btn-secondary">Submit a Different Complaint</a>
+                <a href="/" class="btn-secondary">&larr; Campus Home</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

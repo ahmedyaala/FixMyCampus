@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conduct &amp; Grievance Portal - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .grievance-container {
+            max-width: 920px;
+            width: 100%;
+            margin: 1.5rem auto 3rem;
+            padding: 0 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+        .privacy-banner {
+            background: var(--navy-900);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 1.35rem 1.5rem;
+            border: 1px solid var(--navy-800);
+        }
+        .mode-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+            margin-bottom: 1rem;
+        }
+        .mode-option {
+            border: 1.5px solid var(--border-light);
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            cursor: pointer;
+            background: var(--surface-subtle);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .mode-option:has(input:checked) {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        .receipt-box {
+            background: var(--success-bg);
+            border: 1px solid var(--success-border);
+            color: var(--success);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem 1.3rem;
+        }
+        .code-pill {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 800;
+            font-size: 0.95rem;
+            background: #ffffff;
+            border: 1px solid var(--success-border);
+            color: var(--text-heading);
+            padding: 0.25rem 0.65rem;
+            border-radius: 8px;
+        }
+        @media (max-width: 680px) {
+            .mode-grid, .form-grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="portal-navbar">
+        <div class="portal-nav-inner">
+            <a href="/" class="portal-brand">
+                <span class="portal-brand-text">FixMy<span>Campus</span></span>
+                <span class="portal-role-pill">Conduct Portal</span>
+            </a>
+            <nav class="portal-nav-links">
+                {% if is_student_logged_in %}
+                <a href="/dashboard" class="portal-nav-link">Student Dashboard</a>
+                <span class="badge-pill" style="background:var(--primary-soft); color:var(--primary-dark); border-color:var(--primary-border);">Signed in: {{ student_name }}</span>
+                <a href="/student/logout" class="portal-nav-link danger-link">Logout</a>
+                {% else %}
+                <a href="/" class="portal-nav-link">Homepage</a>
+                <a href="/student/login" class="portal-nav-link primary-cta">Student Sign In (for Confidential Mode)</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="grievance-container">
+        <section class="privacy-banner">
+            <h1 style="font-size:1.3rem; font-weight:800;">Student Conduct &amp; Grievance Reporting</h1>
+            <p style="font-size:0.86rem; color:#cbd5e1; margin-top:0.35rem; line-height:1.5;">
+                This portal is completely separate from campus maintenance tickets. Reports are accessible ONLY to authorized Campus Conduct Administrators and are never shared with accused individuals or other students.
+            </p>
+        </section>
+
+        {% if error %}
+        <div class="alert-item alert-error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if anonymous_receipt %}
+        <section class="receipt-box" id="anonymousReceiptBox">
+            <h2 style="font-size:1.08rem; font-weight:800;">Anonymous Grievance Submitted Safely</h2>
+            <p style="font-size:0.85rem; margin:0.35rem 0 0.85rem; color:var(--text-body);">
+                No student ID, name, or personal identifier was stored. <strong>Save your Tracking Code and Recovery PIN now</strong> &mdash; your PIN is hashed securely and will <strong>only be displayed this once</strong>.
+            </p>
+            <div style="display:flex; gap:1.25rem; flex-wrap:wrap; align-items:center;">
+                <div>
+                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--success);">Tracking Code</div>
+                    <span class="code-pill" id="anonTrackingCode">{{ anonymous_receipt.tracking_code }}</span>
+                </div>
+                <div>
+                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--success);">One-Time Recovery PIN</div>
+                    <span class="code-pill" id="anonRecoveryPin">{{ anonymous_receipt.recovery_pin }}</span>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        {% if confidential_receipt %}
+        <section class="receipt-box">
+            <h2 style="font-size:1.08rem; font-weight:800;">Confidential Grievance Submitted</h2>
+            <p style="font-size:0.85rem; margin-top:0.3rem; color:var(--text-body);">
+                Tracking Code: <span class="code-pill">{{ confidential_receipt.tracking_code }}</span> &mdash; Your identity is linked strictly for authorized Admin review only.
+            </p>
+        </section>
+        {% endif %}
+
+        <section class="ds-card">
+            <div class="ds-card-header">
+                <h2 class="ds-card-title">Submit a Student Conduct Grievance</h2>
+            </div>
+            <div class="ds-card-body">
+                <form method="POST" action="/grievance/student" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mode-grid">
+                        <label class="mode-option">
+                            <div style="display:flex; align-items:center; gap:0.5rem; font-weight:800; color:var(--text-heading);">
+                                <input type="radio" name="reporting_mode" value="Anonymous" checked onchange="toggleModeHint()">
+                                <span>Anonymous Mode</span>
+                            </div>
+                            <p style="font-size:0.79rem; color:var(--text-muted); margin-top:0.28rem;">
+                                Saves zero student identifiers (even if signed in). Generates a one-time Tracking Code &amp; Recovery PIN.
+                            </p>
+                        </label>
+                        <label class="mode-option">
+                            <div style="display:flex; align-items:center; gap:0.5rem; font-weight:800; color:var(--text-heading);">
+                                <input type="radio" name="reporting_mode" value="Confidential" {% if not is_student_logged_in %}disabled{% endif %} onchange="toggleModeHint()">
+                                <span>Confidential Mode {% if not is_student_logged_in %}(Requires Sign-In){% endif %}</span>
+                            </div>
+                            <p style="font-size:0.79rem; color:var(--text-muted); margin-top:0.28rem;">
+                                Links your signed-in Student account so authorized Admins can follow up directly. Hidden from accused staff &amp; other students.
+                            </p>
+                        </label>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="grievanceCategory">Grievance Category *</label>
+                            <select id="grievanceCategory" name="grievance_category" class="form-control" required>
+                                <option value="">-- Select Category --</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="accusedPersonType">Reported Person Role *</label>
+                            <select id="accusedPersonType" name="accused_person_type" class="form-control" required>
+                                <option value="Faculty / Staff">Faculty / Staff</option>
+                                <option value="Student">Student</option>
+                                <option value="Administration">Administration</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="accusedStaffSelect">Select Staff / Faculty (Optional)</label>
+                            <select id="accusedStaffSelect" name="accused_person_id" class="form-control">
+                                <option value="">-- Optional: Select from Directory --</option>
+                                {% for st in staff_members %}
+                                <option value="{{ st.id }}">{{ st.name }} ({{ st.department_name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="accusedPersonName">Person Name / Role Details *</label>
+                            <input id="accusedPersonName" type="text" name="accused_person_name" class="form-control" placeholder="Name or designation (required if not selected above)" maxlength="150">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="incidentDate">Incident Date *</label>
+                            <input id="incidentDate" type="date" name="incident_date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="incidentLocation">Incident Location *</label>
+                            <input id="incidentLocation" type="text" name="location" class="form-control" placeholder="e.g., Block B Room 204 / Main Office" required maxlength="200">
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top:0.85rem;">
+                        <label class="form-label" for="grievanceDesc">Factual Incident Description *</label>
+                        <textarea id="grievanceDesc" name="description" rows="4" class="form-control" placeholder="Describe objectively what happened, when, and any witnesses..." required></textarea>
+                    </div>
+
+                    <div class="form-group" style="margin-top:0.85rem;">
+                        <label class="form-label" for="evidenceUpload">Supporting Evidence (Optional, Max 5 MB &bull; PNG, JPG, WEBP, PDF)</label>
+                        <input id="evidenceUpload" type="file" name="evidence" class="form-control" style="padding-top:0.32rem;" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf">
+                    </div>
+
+                    <div style="margin-top:1rem;">
+                        <button type="submit" class="btn-primary">Submit Conduct Report</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="ds-card" id="trackSection">
+            <div class="ds-card-header">
+                <div>
+                    <h2 class="ds-card-title">Check Anonymous Grievance Status (Tracking Code + PIN)</h2>
+                    <p style="font-size:0.81rem; color:var(--text-muted); margin-top:0.15rem;">
+                        Enter the private Tracking Code and Recovery PIN issued at submission. Repeated incorrect PIN attempts are rate-limited.
+                    </p>
+                </div>
+            </div>
+            <div class="ds-card-body">
+                {% if track_error %}
+                <div class="alert-item alert-error" style="margin-bottom:0.85rem;">{{ track_error }}</div>
+                {% endif %}
+                <form method="POST" action="/grievance/track" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:end;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group" style="flex:1; min-width:200px;">
+                        <label class="form-label" for="trackCodeInput">Tracking Code</label>
+                        <input id="trackCodeInput" type="text" name="tracking_code" class="form-control" placeholder="GRV-XXXXXXXX" required>
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:200px;">
+                        <label class="form-label" for="trackPinInput">Recovery PIN</label>
+                        <input id="trackPinInput" type="password" name="recovery_pin" class="form-control" placeholder="8-character PIN" required>
+                    </div>
+                    <button type="submit" class="btn-ds" style="background:var(--navy-900); color:#ffffff; height:38px;">Check Status</button>
+                </form>
+
+                {% if tracked_grievance %}
+                <div style="margin-top:1.1rem; border-top:1px solid var(--border-light); padding-top:1rem;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                        <div>
+                            <span class="tracking-code">{{ tracked_grievance.tracking_code }}</span>
+                            <strong style="margin-left:0.5rem; color:var(--text-heading);">{{ tracked_grievance.grievance_category }}</strong>
+                        </div>
+                        <span class="status-badge in-progress">Status: {{ tracked_grievance.status }}</span>
+                    </div>
+                    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:0.5rem;">
+                        Submitted: {{ tracked_grievance.created_at }} &bull; Last Updated: {{ tracked_grievance.updated_at }}
+                    </div>
+                    {% if tracked_grievance.admin_remarks %}
+                    <div style="margin-top:0.65rem; background:var(--surface-subtle); border:1px solid var(--border-light); border-radius:10px; padding:0.75rem; font-size:0.84rem;">
+                        <strong>Administrative Review Remarks:</strong> {{ tracked_grievance.admin_remarks }}
+                    </div>
+                    {% endif %}
+                    {% if tracked_grievance.updates %}
+                    <div style="margin-top:0.75rem; font-size:0.82rem;">
+                        <strong>Case Status History:</strong>
+                        <ul style="margin:0.35rem 0 0 1.2rem; color:var(--text-body);">
+                            {% for u in tracked_grievance.updates %}
+                            <li><strong>{{ u.update_type }}</strong> ({{ u.created_at }}): {{ u.remarks }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if is_student_logged_in %}
+        <section class="ds-card">
+            <div class="ds-card-header">
+                <h2 class="ds-card-title">My Confidential Submissions</h2>
+            </div>
+            <div class="ds-card-body">
+                {% if my_confidential_grievances %}
+                <div style="display:flex; flex-direction:column; gap:0.65rem;">
+                    {% for cg in my_confidential_grievances %}
+                    <div style="border:1px solid var(--border-light); border-radius:10px; padding:0.8rem 1rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; background:var(--surface-subtle);">
+                        <div>
+                            <span class="tracking-code">{{ cg.tracking_code }}</span>
+                            <strong style="margin-left:0.4rem; color:var(--text-heading);">{{ cg.grievance_category }}</strong>
+                            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Incident: {{ cg.incident_date }} at {{ cg.location }}</div>
+                            {% if cg.admin_remarks %}<div style="font-size:0.82rem; margin-top:0.25rem; color:var(--text-body);">Admin Note: {{ cg.admin_remarks }}</div>{% endif %}
+                        </div>
+                        <div><span class="status-badge in-progress">{{ cg.status }}</span></div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="font-size:0.85rem; color:var(--text-muted);">No confidential grievances filed from your account.</p>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+    </main>
+    <script>function toggleModeHint() {}</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Activity History - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>System Activity History</h1>
+                <p>Admin-only audit trail across complaints, inspections, expenses, duplicates, and conduct cases (anonymous identities withheld).</p>
+            </div>
+            <div class="header-actions">
+                <a href="/admin/dashboard" class="btn-secondary">&larr; Admin Dashboard</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            <section class="filter-bar">
+                <form method="GET" action="/admin/activity-logs" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:end; width:100%;">
+                    <div class="filter-field">
+                        <label>Actor Role</label>
+                        <select name="actor_role" class="form-select">
+                            <option value="all">All Roles</option>
+                            {% for r in ['admin', 'staff', 'student', 'system', 'anonymous'] %}
+                            <option value="{{ r }}" {% if actor_filter == r %}selected{% endif %}>{{ r|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label>Entity Type</label>
+                        <select name="related_type" class="form-select">
+                            <option value="all">All Entities</option>
+                            {% for rt in ['complaint', 'expense', 'grievance'] %}
+                            <option value="{{ rt }}" {% if related_filter == rt %}selected{% endif %}>{{ rt|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-field" style="flex:1; min-width:220px;">
+                        <label>Search Action / Description</label>
+                        <input type="text" name="search" value="{{ search_q }}" placeholder="Search actions or tracking IDs..." class="form-control" style="width:100%;">
+                    </div>
+                    <button type="submit" class="btn-primary">Filter Logs</button>
+                    <a href="/admin/activity-logs" class="btn-secondary">Reset</a>
+                </form>
+            </section>
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <div class="panel-title">Activity Logs ({{ logs|length }})</div>
+                </div>
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Actor</th>
+                                <th>Action</th>
+                                <th>Entity</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if logs %}
+                                {% for log in logs %}
+                                <tr>
+                                    <td style="white-space:nowrap; color:var(--text-muted); font-size:0.79rem;">{{ log.created_at }}</td>
+                                    <td>
+                                        <span class="role-tag">{{ log.actor_role }}</span>
+                                        {% if log.actor_id and log.actor_role != 'anonymous' %}
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">#{{ log.actor_id }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="font-weight:700; color:var(--text-heading);">{{ log.action }}</td>
+                                    <td style="font-size:0.79rem; color:var(--text-muted);">{{ log.related_type or '-' }}{% if log.related_id %} #{{ log.related_id }}{% endif %}</td>
+                                    <td>{{ log.description }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" style="text-align:center; padding:2.25rem 1rem; color:var(--text-muted);">No activity log entries match this filter.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

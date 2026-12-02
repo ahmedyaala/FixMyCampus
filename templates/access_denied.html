@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Restricted - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        body.denied-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .denied-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-top: 3px solid var(--danger);
+            border-radius: 16px;
+            max-width: 460px;
+            width: 100%;
+            padding: 2.15rem 1.85rem;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+        }
+        .denied-icon-box {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 0.9rem;
+            border-radius: 12px;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .denied-card h1 {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-heading);
+            margin-bottom: 0.45rem;
+        }
+        .denied-card p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            line-height: 1.55;
+            margin-bottom: 1.35rem;
+        }
+        .actions {
+            display: flex;
+            gap: 0.65rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body class="denied-page">
+    <div class="denied-card">
+        <div class="denied-icon-box" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+        </div>
+        <h1>Access Denied</h1>
+        <p>
+            {% if custom_message %}
+                {{ custom_message }}
+            {% else %}
+                This page requires <strong>{{ required_role }}</strong> privileges. You are currently signed in as <strong>{{ current_role }}</strong> and cannot access another role's portal.
+            {% endif %}
+        </p>
+        <div class="actions">
+            {% if current_role == 'Student' %}
+                <a href="/dashboard" class="btn-primary">Go to Student Dashboard</a>
+            {% elif current_role == 'Staff' %}
+                <a href="/staff/dashboard" class="btn-primary">Go to Staff Dashboard</a>
+            {% elif current_role == 'Admin' %}
+                <a href="/admin/dashboard" class="btn-primary">Go to Admin Dashboard</a>
+            {% endif %}
+            <a href="/" class="btn-secondary">&larr; Back to Homepage</a>
+        </div>
+    </div>
+</body>
+</html>

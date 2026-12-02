@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications Center - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .notif-container {
+            max-width: 960px;
+            width: 100%;
+            margin: 1.5rem auto 3rem;
+            padding: 0 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .filter-pill {
+            padding: 0.42rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid var(--border-light);
+            color: var(--text-body);
+            background: var(--surface-subtle);
+        }
+        .filter-pill.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+        .notif-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 0.95rem 1.15rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .notif-card.unread {
+            border-left: 4px solid var(--primary);
+            background: #f8fbff;
+        }
+    </style>
+</head>
+<body>
+    <header class="portal-navbar">
+        <div class="portal-nav-inner">
+            <a href="{{ dashboard_url }}" class="portal-brand">
+                <span class="portal-brand-text">FixMy<span>Campus</span></span>
+                <span class="portal-role-pill">{{ role }} Portal</span>
+            </a>
+            <nav class="portal-nav-links">
+                <a href="{{ dashboard_url }}" class="portal-nav-link">&larr; Back to Dashboard</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="notif-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-box">
+                {% for cat, msg in messages %}
+                <div class="alert-item alert-success">{{ msg }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="toolbar-card" style="justify-content:space-between; align-items:center;">
+            <div>
+                <h1 style="font-size:1.22rem; font-weight:800; color:var(--text-heading);">Notification Center</h1>
+                <p style="font-size:0.83rem; color:var(--text-muted); margin-top:0.15rem;">
+                    Showing alerts strictly for your {{ role }} account &bull; <strong>{{ unread_count }}</strong> unread
+                </p>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                <a href="/notifications?filter=all" class="filter-pill {% if filter_mode == 'all' %}active{% endif %}">All</a>
+                <a href="/notifications?filter=unread" class="filter-pill {% if filter_mode == 'unread' %}active{% endif %}">Unread ({{ unread_count }})</a>
+                {% if unread_count > 0 %}
+                <form method="POST" action="/notifications/mark-all-read">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-ds btn-ds-success btn-ds-sm">Mark All as Read</button>
+                </form>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if notifications %}
+            {% for n in notifications %}
+            <article class="notif-card {% if not n.is_read %}unread{% endif %}">
+                <div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.25rem;">
+                        <strong style="font-size:0.93rem; color:var(--text-heading);">{{ n.title }}</strong>
+                        {% if not n.is_read %}
+                        <span class="badge-pill" style="background:var(--info-bg); color:var(--info); border-color:var(--info-border);">Unread</span>
+                        {% else %}
+                        <span class="badge-pill" style="background:var(--surface-muted); color:var(--text-muted); border-color:var(--border-light);">Read</span>
+                        {% endif %}
+                        <span style="font-size:0.75rem; color:var(--text-muted);">{{ n.created_at }}</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-body); line-height:1.45;">{{ n.message }}</p>
+                </div>
+                {% if not n.is_read %}
+                <form method="POST" action="/notifications/{{ n.id }}/read">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-ds btn-ds-secondary btn-ds-sm">Mark Read</button>
+                </form>
+                {% endif %}
+            </article>
+            {% endfor %}
+        {% else %}
+            <div class="notif-card" style="justify-content:center; padding:2.5rem 1rem; color:var(--text-muted);">
+                No notifications match this filter.
+            </div>
+        {% endif %}
+    </main>
+</body>
+</html>

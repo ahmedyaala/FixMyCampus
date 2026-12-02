@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repair Expenses &amp; Payments - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .filter-pills {
+            display: flex;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+        .filter-pill {
+            height: 36px;
+            padding: 0 0.78rem;
+            border-radius: 999px;
+            border: 1px solid var(--border-light);
+            background: var(--surface-subtle);
+            color: var(--text-body);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .filter-pill:hover { border-color: var(--primary-border); color: var(--primary-dark); }
+        .filter-pill.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+        .receipt-modal-head {
+            padding: 0.9rem 1.25rem;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .receipt-modal-body {
+            padding: 1.1rem;
+            text-align: center;
+            background: var(--surface-subtle);
+        }
+    </style>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Repair Expenses &amp; Reimbursement Console</h1>
+                <p>Verify receipts, approve or reject staff repair expenses, and record payouts.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/admin/dashboard" class="btn-secondary">&larr; Admin Dashboard</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-box">
+                    {% for category, msg in messages %}
+                    <div class="alert-item alert-{{ category }}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Pending Review</span>
+                    </div>
+                    <div class="metric-bottom">
+                        <span class="metric-value" style="color:var(--warning);">{{ summary.pending_count }}</span>
+                        <span class="metric-status-hint">Rs. {{ '%.2f'|format(summary.pending_amount) }}</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Total Approved Expenses</span>
+                    </div>
+                    <div class="metric-bottom">
+                        <span class="metric-value" style="color:var(--success); font-size:1.38rem;">Rs. {{ '%.2f'|format(summary.approved_amount) }}</span>
+                        <span class="metric-status-hint">{{ summary.approved_count }} bill(s)</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Paid Reimbursements</span>
+                    </div>
+                    <div class="metric-bottom">
+                        <span class="metric-value" style="color:var(--info); font-size:1.38rem;">Rs. {{ '%.2f'|format(summary.paid_amount) }}</span>
+                        <span class="metric-status-hint">{{ summary.paid_count }} paid</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Approved &amp; Unpaid</span>
+                    </div>
+                    <div class="metric-bottom">
+                        <span class="metric-value" style="font-size:1.38rem;">Rs. {{ '%.2f'|format(summary.unpaid_approved_amount) }}</span>
+                        <span class="metric-status-hint">{{ summary.rejected_count }} rejected</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="toolbar-card" style="justify-content:space-between; align-items:center;">
+                <div class="filter-pills">
+                    {% for st in ['All', 'Pending', 'Approved', 'Rejected', 'Paid'] %}
+                    <a href="/admin/expenses?status={{ st }}{% if search_query %}&search={{ search_query }}{% endif %}" class="filter-pill {% if status_filter == st %}active{% endif %}">
+                        {{ st }}
+                    </a>
+                    {% endfor %}
+                    {% if complaint_id_filter %}
+                    <a href="/admin/expenses" class="filter-pill" style="background:var(--warning-bg); border-color:var(--warning-border); color:var(--warning);">Clear Complaint Filter &times;</a>
+                    {% endif %}
+                </div>
+
+                <form method="GET" action="/admin/expenses" style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
+                    <input type="hidden" name="status" value="{{ status_filter }}">
+                    <input type="text" name="search" value="{{ search_query }}" placeholder="Search tracking ID, item, vendor, staff..." class="form-control" style="min-width:240px;">
+                    <button type="submit" class="btn-primary">Search</button>
+                </form>
+            </section>
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span>Repair Expense Claims</span>
+                        <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">({{ expenses|length }} shown)</span>
+                    </div>
+                </div>
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>Complaint</th>
+                                <th>Staff Member</th>
+                                <th>Expense Item &amp; Category</th>
+                                <th>Qty &times; Unit</th>
+                                <th>Total Amount</th>
+                                <th>Vendor &amp; Receipt</th>
+                                <th>Approval</th>
+                                <th>Payment</th>
+                                <th>Admin Review Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if expenses %}
+                                {% for e in expenses %}
+                                <tr>
+                                    <td>
+                                        <a href="/admin/expenses?complaint_id={{ e.complaint_id }}" style="text-decoration:none;">
+                                            <span class="tracking-code">{{ e.tracking_id }}</span>
+                                        </a>
+                                        <div style="font-weight:700; color:var(--text-heading); margin-top:0.25rem; max-width:200px;">{{ e.issue_title }}</div>
+                                        <div style="font-size:0.73rem; color:var(--text-muted); margin-top:0.12rem;">Submitted: {{ e.submitted_at }}</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight:700; color:var(--text-heading);">{{ e.staff_name }}</div>
+                                        <div style="font-size:0.73rem; color:var(--text-muted);">{{ e.staff_code or ('STF-' ~ '%03d'|format(e.staff_id)) }}</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight:700; color:var(--text-heading); max-width:210px;">{{ e.item_description }}</div>
+                                        <span class="badge-pill" style="margin-top:0.2rem; background:var(--surface-muted); color:var(--text-body);">{{ e.expense_category }}</span>
+                                    </td>
+                                    <td style="white-space:nowrap;">{{ '%g'|format(e.quantity) }} &times; Rs. {{ '%.2f'|format(e.unit_cost) }}</td>
+                                    <td style="font-weight:800; color:var(--text-heading); white-space:nowrap;">Rs. {{ '%.2f'|format(e.total_amount) }}</td>
+                                    <td>
+                                        <div style="font-weight:600;">{{ e.vendor_name or 'N/A' }}</div>
+                                        {% if e.receipt_filename %}
+                                        <div style="display:flex; gap:0.35rem; margin-top:0.3rem; flex-wrap:wrap;">
+                                            <button type="button" class="btn-ds btn-ds-secondary btn-ds-sm" onclick="previewReceipt('/expenses/receipt/{{ e.id }}', '{{ e.tracking_id }}', '{{ e.receipt_filename }}')">Preview</button>
+                                            <a href="/expenses/receipt/{{ e.id }}" target="_blank" class="btn-ds btn-ds-secondary btn-ds-sm">Open &nearr;</a>
+                                        </div>
+                                        {% else %}
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">No receipt</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if e.approval_status == 'Approved' %}
+                                            <span class="status-badge resolved">Approved</span>
+                                        {% elif e.approval_status == 'Rejected' %}
+                                            <span class="badge-pill" style="background:var(--danger-bg); color:var(--danger); border-color:var(--danger-border);">Rejected</span>
+                                        {% else %}
+                                            <span class="status-badge pending">Pending</span>
+                                        {% endif %}
+                                        {% if e.reviewed_by %}
+                                        <div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.22rem;">By {{ e.reviewed_by }} ({{ e.reviewed_at }})</div>
+                                        {% endif %}
+                                        {% if e.review_remarks %}
+                                        <div style="font-size:0.73rem; color:var(--text-body); margin-top:0.18rem; max-width:170px;">Note: {{ e.review_remarks }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if e.payment_status == 'Paid' %}
+                                            <span class="status-badge in-progress">Paid</span>
+                                            {% if e.paid_at %}<div style="font-size:0.71rem; color:var(--text-muted); margin-top:0.2rem;">{{ e.paid_at }}</div>{% endif %}
+                                        {% else %}
+                                            <span class="badge-pill" style="background:var(--surface-muted); color:var(--text-body); border-color:var(--border-light);">Unpaid</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="min-width:235px;">
+                                        {% if e.approval_status == 'Pending' %}
+                                        <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                                            <form method="POST" action="/admin/expenses/{{ e.id }}/review" style="display:flex; gap:0.35rem; align-items:center;">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <input type="hidden" name="action" value="approve">
+                                                <input type="text" name="review_remarks" placeholder="Approval note (optional)" class="form-control" style="height:32px; font-size:0.76rem; flex:1; min-width:110px;">
+                                                <button type="submit" class="btn-ds btn-ds-success btn-ds-sm">Approve</button>
+                                            </form>
+                                            <form method="POST" action="/admin/expenses/{{ e.id }}/review" style="display:flex; gap:0.35rem; align-items:center;" data-confirm="Reject this repair expense claim?">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <input type="hidden" name="action" value="reject">
+                                                <input type="text" name="review_remarks" placeholder="Rejection reason *" required class="form-control" style="height:32px; font-size:0.76rem; flex:1; min-width:110px;">
+                                                <button type="submit" class="btn-ds btn-ds-danger btn-ds-sm">Reject</button>
+                                            </form>
+                                        </div>
+                                        {% elif e.approval_status == 'Approved' and e.payment_status != 'Paid' %}
+                                        <form method="POST" action="/admin/expenses/{{ e.id }}/review" data-confirm="Mark this approved expense as Paid?">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="action" value="mark_paid">
+                                            <button type="submit" class="btn-ds btn-ds-primary btn-ds-sm">Mark Paid</button>
+                                        </form>
+                                        {% elif e.approval_status == 'Approved' and e.payment_status == 'Paid' %}
+                                        <span style="font-size:0.78rem; color:var(--success); font-weight:700;">Settled</span>
+                                        {% else %}
+                                        <form method="POST" action="/admin/expenses/{{ e.id }}/review" style="display:flex; gap:0.35rem; align-items:center;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="action" value="approve">
+                                            <input type="text" name="review_remarks" placeholder="Override note" class="form-control" style="height:32px; font-size:0.76rem; flex:1; min-width:100px;">
+                                            <button type="submit" class="btn-ds btn-ds-success btn-ds-sm">Re-Approve</button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="9" style="text-align:center; padding:2.5rem 1rem; color:var(--text-muted);">
+                                        No repair expenses match the current filter.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <div class="panel-title">Total Repair Expense Per Complaint</div>
+                </div>
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>Tracking ID</th>
+                                <th>Complaint Issue</th>
+                                <th>Assigned Staff</th>
+                                <th>Claims Count</th>
+                                <th>Total Submitted</th>
+                                <th>Total Approved</th>
+                                <th>Total Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if complaint_totals %}
+                                {% for ct in complaint_totals %}
+                                <tr>
+                                    <td><a href="/admin/expenses?complaint_id={{ ct.complaint_id }}" style="text-decoration:none;"><span class="tracking-code">{{ ct.tracking_id }}</span></a></td>
+                                    <td style="font-weight:700; color:var(--text-heading);">{{ ct.issue_title }}</td>
+                                    <td>{{ ct.staff_name }}</td>
+                                    <td>{{ ct.expense_count }}</td>
+                                    <td style="font-weight:700;">Rs. {{ '%.2f'|format(ct.total_submitted) }}</td>
+                                    <td style="font-weight:800; color:var(--success);">Rs. {{ '%.2f'|format(ct.total_approved) }}</td>
+                                    <td style="font-weight:700; color:var(--info);">Rs. {{ '%.2f'|format(ct.total_paid) }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="7" style="text-align:center; padding:1.75rem 1rem; color:var(--text-muted);">No complaint expenses recorded yet.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="receiptPreviewModal" class="modal-backdrop-layer" onclick="if(event.target === this) closeReceiptModal()">
+        <div class="modal-dialog-panel" style="max-width:720px;" onclick="event.stopPropagation()">
+            <div class="receipt-modal-head">
+                <strong id="receiptModalTitle" style="color:var(--text-heading);">Receipt Preview</strong>
+                <button type="button" class="btn-ds btn-ds-secondary btn-ds-sm" onclick="closeReceiptModal()">Close</button>
+            </div>
+            <div id="receiptModalBody" class="receipt-modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        function previewReceipt(url, trackingId, filename) {
+            var modal = document.getElementById('receiptPreviewModal');
+            var title = document.getElementById('receiptModalTitle');
+            var body = document.getElementById('receiptModalBody');
+            if (!modal || !body) return;
+            title.textContent = 'Receipt Preview \u2014 ' + trackingId;
+            var lower = (filename || '').toLowerCase();
+            if (lower.endsWith('.pdf')) {
+                body.innerHTML = '<iframe src="' + url + '" style="width:100%; height:65vh; border:1px solid #cbd5e1; border-radius:8px; background:#fff;"></iframe>';
+            } else {
+                body.innerHTML = '<img src="' + url + '" alt="Expense Receipt" style="max-width:100%; max-height:65vh; border-radius:8px; border:1px solid #cbd5e1;">';
+            }
+            modal.classList.add('active');
+        }
+        function closeReceiptModal() {
+            var modal = document.getElementById('receiptPreviewModal');
+            var body = document.getElementById('receiptModalBody');
+            if (modal) modal.classList.remove('active');
+            if (body) body.innerHTML = '';
+        }
+    </script>
+</body>
+</html>

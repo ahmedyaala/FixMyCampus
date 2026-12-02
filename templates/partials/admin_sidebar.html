@@ -1,0 +1,322 @@
+{# Shared Admin Sidebar Navigation, Mobile Header & Collapsible Group Controls #}
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleMobileSidebar()"></div>
+
+<aside id="adminSidebar" class="admin-sidebar">
+    <div class="sidebar-brand">
+        <a href="/admin/dashboard" class="brand-link">
+            <div class="brand-name">FixMy<span>Campus</span></div>
+        </a>
+        <span class="brand-badge">SaaS v2</span>
+    </div>
+
+    <nav class="sidebar-menu" aria-label="Admin navigation">
+        {% set p = request.path %}
+
+        <div class="nav-group" data-nav-group="operations">
+            <button type="button" class="nav-group-toggle" onclick="toggleSidebarGroup('operations')">
+                <span>Operations</span>
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </button>
+            <div class="nav-group-items">
+                <a href="/admin/dashboard" class="sidebar-item {% if p == '/admin/dashboard' %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="9" rx="1"/>
+                            <rect x="14" y="3" width="7" height="5" rx="1"/>
+                            <rect x="14" y="12" width="7" height="9" rx="1"/>
+                            <rect x="3" y="16" width="7" height="5" rx="1"/>
+                        </svg>
+                    </span>
+                    <span>Admin Dashboard</span>
+                </a>
+
+                <a href="{% if p == '/admin/dashboard' %}#complaintsTableSection{% else %}/admin/dashboard#complaintsTableSection{% endif %}" class="sidebar-item" onclick="closeSidebarOnMobile()">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                            <rect x="9" y="3" width="6" height="4" rx="1"/>
+                            <line x1="9" y1="12" x2="15" y2="12"/>
+                            <line x1="9" y1="16" x2="13" y2="16"/>
+                        </svg>
+                    </span>
+                    <span>All Complaints</span>
+                </a>
+
+                <a href="/admin/unassigned" class="sidebar-item {% if p.startswith('/admin/unassigned') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                    </span>
+                    <span>Unassigned Queue</span>
+                    {% if unassigned_count is defined and unassigned_count > 0 %}
+                    <span class="sidebar-badge amber">{{ unassigned_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="/admin/assigned" class="sidebar-item {% if p.startswith('/admin/assigned') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                    </span>
+                    <span>Assigned Tickets</span>
+                </a>
+
+                <a href="{% if p == '/admin/dashboard' %}#pendingInspectionsSection{% else %}/admin/dashboard#pendingInspectionsSection{% endif %}" class="sidebar-item" onclick="closeSidebarOnMobile()">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                    </span>
+                    <span>Pending Inspections</span>
+                    {% if pending_inspection_count is defined and pending_inspection_count > 0 %}
+                    <span class="sidebar-badge purple">{{ pending_inspection_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% if p == '/admin/dashboard' %}#duplicateReviewSection{% else %}/admin/dashboard#duplicateReviewSection{% endif %}" class="sidebar-item" onclick="closeSidebarOnMobile()">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="8" y="8" width="12" height="12" rx="2"/>
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                        </svg>
+                    </span>
+                    <span>Duplicate Complaints</span>
+                    {% if pending_duplicate_count is defined and pending_duplicate_count > 0 %}
+                    <span class="sidebar-badge amber">{{ pending_duplicate_count }}</span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+
+        <div class="nav-group" data-nav-group="resources">
+            <button type="button" class="nav-group-toggle" onclick="toggleSidebarGroup('resources')">
+                <span>Workforce &amp; Finance</span>
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </button>
+            <div class="nav-group-items">
+                <a href="/admin/staff" class="sidebar-item {% if p.startswith('/admin/staff') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </span>
+                    <span>Staff Management</span>
+                </a>
+
+                <a href="/admin/students" class="sidebar-item {% if p.startswith('/admin/students') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                    </span>
+                    <span>Student Accounts</span>
+                </a>
+
+                <a href="/admin/departments" class="sidebar-item {% if p.startswith('/admin/departments') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="2" width="16" height="20" rx="2"/>
+                            <line x1="9" y1="6" x2="9" y2="6.01"/>
+                            <line x1="15" y1="6" x2="15" y2="6.01"/>
+                            <line x1="9" y1="10" x2="9" y2="10.01"/>
+                            <line x1="15" y1="10" x2="15" y2="10.01"/>
+                            <line x1="9" y1="14" x2="9" y2="14.01"/>
+                            <line x1="15" y1="14" x2="15" y2="14.01"/>
+                            <path d="M9 22v-4h6v4"/>
+                        </svg>
+                    </span>
+                    <span>Departments</span>
+                </a>
+
+                <a href="/admin/categories" class="sidebar-item {% if p.startswith('/admin/categories') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                            <line x1="7" y1="7" x2="7.01" y2="7"/>
+                        </svg>
+                    </span>
+                    <span>Issue Categories &amp; AI</span>
+                </a>
+
+                <a href="/admin/expenses" class="sidebar-item {% if p.startswith('/admin/expenses') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+                            <line x1="1" y1="10" x2="23" y2="10"/>
+                        </svg>
+                    </span>
+                    <span>Expenses &amp; Payments</span>
+                    {% if stats is defined and stats.pending_expense_count is defined and stats.pending_expense_count > 0 %}
+                    <span class="sidebar-badge emerald">{{ stats.pending_expense_count }}</span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+
+        <div class="nav-group" data-nav-group="governance">
+            <button type="button" class="nav-group-toggle" onclick="toggleSidebarGroup('governance')">
+                <span>Governance &amp; Insights</span>
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </button>
+            <div class="nav-group-items">
+                <a href="/admin/grievances" class="sidebar-item {% if p.startswith('/admin/grievances') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </span>
+                    <span>Conduct &amp; Grievance Management</span>
+                </a>
+
+                <a href="/notifications" class="sidebar-item {% if p.startswith('/notifications') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                    </span>
+                    <span>Notifications</span>
+                    {% if unread_notifications_count is defined and unread_notifications_count %}
+                    <span class="sidebar-badge red">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="/admin/activity-logs" class="sidebar-item {% if p.startswith('/admin/activity-logs') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                    </span>
+                    <span>Activity History</span>
+                </a>
+
+                <a href="/admin/analytics" class="sidebar-item {% if p.startswith('/admin/analytics') %}active{% endif %}">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                    </span>
+                    <span>Analytics &amp; Reports</span>
+                </a>
+
+                <a href="{% if p == '/admin/dashboard' %}#analyticsSection{% else %}/admin/dashboard#analyticsSection{% endif %}" class="sidebar-item" onclick="closeSidebarOnMobile()">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+                            <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+                        </svg>
+                    </span>
+                    <span>Overview Charts</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="nav-group" data-nav-group="external">
+            <button type="button" class="nav-group-toggle" onclick="toggleSidebarGroup('external')">
+                <span>Portals &amp; Session</span>
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </button>
+            <div class="nav-group-items">
+                <a href="/" target="_blank" class="sidebar-item">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="2" y1="12" x2="22" y2="12"/>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        </svg>
+                    </span>
+                    <span>Campus Homepage</span>
+                </a>
+
+                <a href="/admin/logout" class="sidebar-item" style="color:#fca5a5;">
+                    <span class="sidebar-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="admin-meta">
+            <div class="admin-avatar">{{ (admin_username or 'A')[:1]|upper }}</div>
+            <div>
+                <div class="admin-name">{{ admin_username or 'Admin' }}</div>
+                <div class="admin-status">
+                    <span class="admin-status-dot"></span> Active Admin
+                </div>
+            </div>
+        </div>
+        <a href="/admin/logout" class="btn-sidebar-logout" title="Sign out of console">Logout</a>
+    </div>
+</aside>
+
+<script>
+    function toggleMobileSidebar() {
+        var sb = document.getElementById('adminSidebar');
+        var ov = document.getElementById('sidebarOverlay');
+        if (sb) sb.classList.toggle('open');
+        if (ov) ov.classList.toggle('open');
+    }
+    function closeSidebarOnMobile() {
+        if (window.innerWidth <= 1024) {
+            var sb = document.getElementById('adminSidebar');
+            var ov = document.getElementById('sidebarOverlay');
+            if (sb) sb.classList.remove('open');
+            if (ov) ov.classList.remove('open');
+        }
+    }
+    function toggleSidebarGroup(key) {
+        var grp = document.querySelector('[data-nav-group="' + key + '"]');
+        if (!grp) return;
+        grp.classList.toggle('collapsed');
+        try {
+            var saved = JSON.parse(localStorage.getItem('fmc_nav_collapsed') || '{}');
+            saved[key] = grp.classList.contains('collapsed');
+            localStorage.setItem('fmc_nav_collapsed', JSON.stringify(saved));
+        } catch (e) {}
+    }
+    (function restoreSidebarGroups() {
+        try {
+            var saved = JSON.parse(localStorage.getItem('fmc_nav_collapsed') || '{}');
+            Object.keys(saved).forEach(function (k) {
+                var grp = document.querySelector('[data-nav-group="' + k + '"]');
+                if (grp && saved[k] && !grp.querySelector('.sidebar-item.active')) {
+                    grp.classList.add('collapsed');
+                }
+            });
+        } catch (e) {}
+    })();
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (form && form.dataset && form.dataset.confirm) {
+            if (!window.confirm(form.dataset.confirm)) {
+                e.preventDefault();
+            }
+        }
+    });
+</script>

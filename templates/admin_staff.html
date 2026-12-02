@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Management - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .skill-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: var(--surface-muted);
+            color: var(--text-heading);
+            border: 1px solid var(--border-light);
+            padding: 0.14rem 0.48rem;
+            border-radius: 6px;
+            margin: 0.1rem;
+        }
+        .modal-header-bar {
+            padding: 0.95rem 1.25rem;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-body-stack {
+            padding: 1.15rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+        .modal-footer-bar {
+            padding: 0.85rem 1.25rem;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.55rem;
+            background: var(--surface-subtle);
+        }
+        @media (max-width: 540px) {
+            .two-col-grid { grid-template-columns: 1fr !important; }
+        }
+    </style>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Staff & Personnel Management</h1>
+                <p>Manage campus repair technicians, assigned skills, and live work order capacity.</p>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn-primary" onclick="openAddStaffModal()">+ Add New Staff</button>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-box">
+                    {% for category, msg in messages %}
+                    <div class="alert-item alert-{{ category }}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span>Registered Maintenance Staff</span>
+                        <span class="badge-pill" style="background:var(--primary-soft); color:var(--primary-dark); border-color:var(--primary-border);">
+                            {{ staff_list|length }} technician{% if staff_list|length != 1 %}s{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>Staff Member</th>
+                                <th>Department</th>
+                                <th>Specialized Skills</th>
+                                <th>Availability</th>
+                                <th>Active Work Orders</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if staff_list %}
+                                {% for s in staff_list %}
+                                <tr>
+                                    <td>
+                                        <div style="font-weight:700; color:var(--text-heading);">
+                                            {{ s.name }}
+                                            <span class="tracking-code" style="margin-left:0.35rem; font-size:0.71rem;">{{ s.staff_code or ('STF-' ~ '%03d'|format(s.id)) }}</span>
+                                        </div>
+                                        <div style="font-size:0.76rem; color:var(--text-muted); margin-top:0.15rem;">
+                                            {{ s.email }}{% if s.phone %} &bull; {{ s.phone }}{% endif %}
+                                            {% if s.password_hash %}<span style="color:var(--success); font-weight:700;"> &bull; Login Ready</span>{% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span style="font-weight: 600; color: var(--text-heading);">{{ s.department_name or 'Unassigned Dept' }}</span>
+                                    </td>
+                                    <td>
+                                        {% if s.skills %}
+                                            {% for sk in s.skills.split(',') %}
+                                                <span class="skill-tag">{{ sk.strip() }}</span>
+                                            {% endfor %}
+                                        {% else %}
+                                            <span style="color: var(--text-muted); font-style: italic; font-size: 0.78rem;">General Maintenance</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if s.availability == 'Available' %}
+                                            <span class="status-badge resolved">Available</span>
+                                        {% elif s.availability == 'Busy' %}
+                                            <span class="status-badge in-progress">Busy</span>
+                                        {% else %}
+                                            <span class="status-badge pending">On Leave</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span style="font-weight: 700; color: var(--text-heading);">{{ s.active_tickets }} active</span>
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">({{ s.total_tickets }} total)</span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <div style="display: inline-flex; gap: 0.35rem;">
+                                            <form action="/admin/staff/{{ s.id }}/toggle-status" method="POST" style="display:inline;">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn-ds btn-ds-secondary btn-ds-sm" title="Cycle availability status">Toggle Status</button>
+                                            </form>
+                                            <button
+                                                type="button"
+                                                class="btn-ds btn-ds-secondary btn-ds-sm"
+                                                onclick="openEditStaffModal(this)"
+                                                data-id="{{ s.id }}"
+                                                data-code="{{ s.staff_code or '' }}"
+                                                data-name="{{ s.name }}"
+                                                data-email="{{ s.email }}"
+                                                data-phone="{{ s.phone or '' }}"
+                                                data-dept="{{ s.department_id }}"
+                                                data-skills="{{ s.skills or '' }}"
+                                                data-avail="{{ s.availability }}"
+                                                data-active="{{ s.active }}"
+                                            >
+                                                Edit
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" style="padding: 2.5rem 1rem; text-align: center;">
+                                        <h3 style="font-size: 1rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.25rem;">No staff registered yet</h3>
+                                        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">Click "Add New Staff" above to register maintenance technicians, electricians, plumbers, and IT engineers.</p>
+                                        <button type="button" class="btn-primary" onclick="openAddStaffModal()">Register First Staff Member</button>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="addStaffModal" class="modal-backdrop-layer" onclick="if(event.target===this) closeModal('addStaffModal')">
+        <div class="modal-dialog-panel" style="max-width:520px;" onclick="event.stopPropagation()">
+            <div class="modal-header-bar">
+                <strong style="font-size:1rem; color:var(--text-heading);">Register New Maintenance Staff</strong>
+                <button type="button" onclick="closeModal('addStaffModal')" style="background:none; border:none; font-size:1.35rem; cursor:pointer; color:var(--text-muted);">&times;</button>
+            </div>
+            <form action="/admin/staff/add" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body-stack">
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addName">Staff Full Name *</label>
+                        <input type="text" id="addName" name="name" class="form-control" style="width:100%;" placeholder="e.g. Ramesh Patel" required>
+                    </div>
+                    <div class="two-col-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addCode">Staff ID (optional)</label>
+                            <input type="text" id="addCode" name="staff_code" class="form-control" style="width:100%;" placeholder="e.g. STF-101">
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addPassword">Staff Portal Password</label>
+                            <input type="password" id="addPassword" name="password" class="form-control" style="width:100%;" placeholder="Set login password">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addEmail">Official Email *</label>
+                        <input type="email" id="addEmail" name="email" class="form-control" style="width:100%;" placeholder="e.g. ramesh.p@campus.edu" required>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addPhone">Phone Number</label>
+                        <input type="text" id="addPhone" name="phone" class="form-control" style="width:100%;" placeholder="e.g. +91 98765 43210">
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addDept">Assigned Department *</label>
+                        <select id="addDept" name="department_id" class="form-select" style="width:100%;" required>
+                            <option value="" disabled selected>Select Department...</option>
+                            {% for d in departments %}
+                            <option value="{{ d.id }}">{{ d.name }} ({{ d.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addSkills">Skills &amp; Specializations (comma separated)</label>
+                        <input type="text" id="addSkills" name="skills" class="form-control" style="width:100%;" placeholder="e.g. wiring, switchboards, lighting, ac repair">
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="addAvail">Initial Availability</label>
+                        <select id="addAvail" name="availability" class="form-select" style="width:100%;">
+                            <option value="Available">Available (Ready for work orders)</option>
+                            <option value="Busy">Busy (Currently working)</option>
+                            <option value="On Leave">On Leave</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer-bar">
+                    <button type="button" class="btn-secondary" onclick="closeModal('addStaffModal')">Cancel</button>
+                    <button type="submit" class="btn-primary">Register Staff</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editStaffModal" class="modal-backdrop-layer" onclick="if(event.target===this) closeModal('editStaffModal')">
+        <div class="modal-dialog-panel" style="max-width:520px;" onclick="event.stopPropagation()">
+            <div class="modal-header-bar">
+                <strong style="font-size:1rem; color:var(--text-heading);">Edit Staff Member</strong>
+                <button type="button" onclick="closeModal('editStaffModal')" style="background:none; border:none; font-size:1.35rem; cursor:pointer; color:var(--text-muted);">&times;</button>
+            </div>
+            <form id="editStaffForm" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body-stack">
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editName">Staff Full Name *</label>
+                        <input type="text" id="editName" name="name" class="form-control" style="width:100%;" required>
+                    </div>
+                    <div class="two-col-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editCode">Staff ID</label>
+                            <input type="text" id="editCode" name="staff_code" class="form-control" style="width:100%;" placeholder="e.g. STF-101">
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editPassword">Reset Login Password (optional)</label>
+                            <input type="password" id="editPassword" name="password" class="form-control" style="width:100%;" placeholder="Leave blank to keep">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editEmail">Official Email *</label>
+                        <input type="email" id="editEmail" name="email" class="form-control" style="width:100%;" required>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editPhone">Phone Number</label>
+                        <input type="text" id="editPhone" name="phone" class="form-control" style="width:100%;">
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editDept">Assigned Department *</label>
+                        <select id="editDept" name="department_id" class="form-select" style="width:100%;" required>
+                            {% for d in departments %}
+                            <option value="{{ d.id }}">{{ d.name }} ({{ d.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editSkills">Skills &amp; Specializations (comma separated)</label>
+                        <input type="text" id="editSkills" name="skills" class="form-control" style="width:100%;">
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="editAvail">Availability</label>
+                        <select id="editAvail" name="availability" class="form-select" style="width:100%;">
+                            <option value="Available">Available</option>
+                            <option value="Busy">Busy</option>
+                            <option value="On Leave">On Leave</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                        <input type="checkbox" id="editActive" name="active" value="1">
+                        <label for="editActive" style="font-size:0.85rem; font-weight:600; color:var(--text-heading); cursor:pointer;">Staff Account Active</label>
+                    </div>
+                </div>
+                <div class="modal-footer-bar">
+                    <button type="button" class="btn-secondary" onclick="closeModal('editStaffModal')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openAddStaffModal() {
+            document.getElementById('addStaffModal').classList.add('active');
+        }
+        function openEditStaffModal(btn) {
+            const id = btn.getAttribute('data-id');
+            document.getElementById('editStaffForm').action = '/admin/staff/' + id + '/edit';
+            document.getElementById('editCode').value = btn.getAttribute('data-code') || '';
+            document.getElementById('editPassword').value = '';
+            document.getElementById('editName').value = btn.getAttribute('data-name');
+            document.getElementById('editEmail').value = btn.getAttribute('data-email');
+            document.getElementById('editPhone').value = btn.getAttribute('data-phone');
+            document.getElementById('editDept').value = btn.getAttribute('data-dept');
+            document.getElementById('editSkills').value = btn.getAttribute('data-skills');
+            document.getElementById('editAvail').value = btn.getAttribute('data-avail');
+            document.getElementById('editActive').checked = btn.getAttribute('data-active') === '1';
+            document.getElementById('editStaffModal').classList.add('active');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+    </script>
+</body>
+</html>

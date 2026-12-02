@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Account Management - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .modal-header-bar {
+            padding: 0.95rem 1.25rem;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-body-stack {
+            padding: 1.15rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+        .modal-footer-bar {
+            padding: 0.85rem 1.25rem;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.55rem;
+            background: var(--surface-subtle);
+        }
+    </style>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Student Account Management</h1>
+                <p>Create and manage real student portal logins using hashed passwords.</p>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn-primary" onclick="document.getElementById('addStudentModal').classList.add('active')">+ Register Student</button>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-box">
+                    {% for category, msg in messages %}
+                    <div class="alert-item {% if category == 'success' %}alert-success{% else %}alert-error{% endif %}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <div class="panel-title">Registered Students ({{ students|length }})</div>
+                </div>
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>College ID</th>
+                                <th>Student</th>
+                                <th>Department</th>
+                                <th>Tickets</th>
+                                <th>Account Status</th>
+                                <th style="text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if students %}
+                                {% for st in students %}
+                                <tr>
+                                    <td><span class="tracking-code">{{ st.college_id }}</span></td>
+                                    <td>
+                                        <div style="font-weight:700; color:var(--text-heading);">{{ st.name }}</div>
+                                        <div style="font-size:0.76rem; color:var(--text-muted);">{{ st.email }}</div>
+                                    </td>
+                                    <td>{{ st.department or 'General' }}</td>
+                                    <td><strong>{{ st.ticket_count }}</strong></td>
+                                    <td>
+                                        {% if st.active == 1 %}
+                                            <span class="status-badge resolved">Active</span>
+                                        {% else %}
+                                            <span class="badge-pill" style="background:var(--danger-bg); color:var(--danger); border-color:var(--danger-border);">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align:right;">
+                                        <div style="display:inline-flex; gap:0.35rem;">
+                                            <form action="/admin/students/{{ st.id }}/toggle-status" method="POST" style="display:inline;" data-confirm="Toggle active status for {{ st.name }}?">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn-ds btn-ds-secondary btn-ds-sm">Toggle</button>
+                                            </form>
+                                            <button type="button" class="btn-ds btn-ds-secondary btn-ds-sm"
+                                                onclick="openEditStudent(this)"
+                                                data-id="{{ st.id }}"
+                                                data-college-id="{{ st.college_id }}"
+                                                data-name="{{ st.name }}"
+                                                data-email="{{ st.email }}"
+                                                data-dept="{{ st.department or '' }}"
+                                                data-active="{{ st.active }}">Edit</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" style="text-align:center; padding:2.5rem; color:var(--text-muted);">
+                                        No student accounts registered yet. Click "Register Student" to create student login access.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="addStudentModal" class="modal-backdrop-layer" onclick="if(event.target===this) this.classList.remove('active')">
+        <div class="modal-dialog-panel" style="max-width:480px;" onclick="event.stopPropagation()">
+            <div class="modal-header-bar">
+                <strong style="font-size:1rem; color:var(--text-heading);">Register New Student</strong>
+                <button type="button" onclick="document.getElementById('addStudentModal').classList.remove('active')" style="background:none;border:none;font-size:1.35rem;cursor:pointer;color:var(--text-muted);">&times;</button>
+            </div>
+            <form action="/admin/students/add" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body-stack">
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">College ID *</label><input type="text" name="college_id" class="form-control" style="width:100%;" placeholder="e.g. AITM-2026-001" required></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Full Name *</label><input type="text" name="name" class="form-control" style="width:100%;" required></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Student Email *</label><input type="email" name="email" class="form-control" style="width:100%;" required></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Department</label><input type="text" name="department" class="form-control" style="width:100%;" placeholder="e.g. Computer Science"></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Initial Login Password *</label><input type="password" name="password" class="form-control" style="width:100%;" required></div>
+                </div>
+                <div class="modal-footer-bar">
+                    <button type="button" class="btn-secondary" onclick="document.getElementById('addStudentModal').classList.remove('active')">Cancel</button>
+                    <button type="submit" class="btn-primary">Create Student Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editStudentModal" class="modal-backdrop-layer" onclick="if(event.target===this) this.classList.remove('active')">
+        <div class="modal-dialog-panel" style="max-width:480px;" onclick="event.stopPropagation()">
+            <div class="modal-header-bar">
+                <strong style="font-size:1rem; color:var(--text-heading);">Edit Student Account</strong>
+                <button type="button" onclick="document.getElementById('editStudentModal').classList.remove('active')" style="background:none;border:none;font-size:1.35rem;cursor:pointer;color:var(--text-muted);">&times;</button>
+            </div>
+            <form id="editStudentForm" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body-stack">
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">College ID *</label><input type="text" id="eCollegeId" name="college_id" class="form-control" style="width:100%;" required></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Full Name *</label><input type="text" id="eName" name="name" class="form-control" style="width:100%;" required></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Student Email *</label><input type="email" id="eEmail" name="email" class="form-control" style="width:100%;" required></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Department</label><input type="text" id="eDept" name="department" class="form-control" style="width:100%;"></div>
+                    <div><label class="form-label" style="display:block; margin-bottom:0.25rem;">Reset Password (leave blank to keep current)</label><input type="password" name="password" class="form-control" style="width:100%;"></div>
+                    <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;font-weight:600;color:var(--text-heading);">
+                        <input type="checkbox" id="eActive" name="active" value="1"> Account Active
+                    </label>
+                </div>
+                <div class="modal-footer-bar">
+                    <button type="button" class="btn-secondary" onclick="document.getElementById('editStudentModal').classList.remove('active')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditStudent(btn) {
+            var id = btn.getAttribute('data-id');
+            document.getElementById('editStudentForm').action = '/admin/students/' + id + '/edit';
+            document.getElementById('eCollegeId').value = btn.getAttribute('data-college-id');
+            document.getElementById('eName').value = btn.getAttribute('data-name');
+            document.getElementById('eEmail').value = btn.getAttribute('data-email');
+            document.getElementById('eDept').value = btn.getAttribute('data-dept');
+            document.getElementById('eActive').checked = btn.getAttribute('data-active') === '1';
+            document.getElementById('editStudentModal').classList.add('active');
+        }
+    </script>
+</body>
+</html>

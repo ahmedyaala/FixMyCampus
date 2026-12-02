@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Admin Dashboard - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        html, body { overflow-x: hidden; }
+        /* Dashboard-specific responsive & compact layout rules */
+        .stats-section-label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.45rem;
+        }
+        .grouped-strips-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
+        }
+        .strip-panel {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 0.85rem 1rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .strip-panel-title {
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.65rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .strip-items-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+        .strip-pill-card {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 9px;
+            padding: 0.55rem 0.65rem;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.18rem;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .strip-pill-card:hover {
+            border-color: var(--primary-border);
+            background: #ffffff;
+        }
+        .strip-pill-card.critical { border-left: 3px solid #dc2626; background: #fef2f2; }
+        .strip-pill-card.high { border-left: 3px solid #ea580c; background: #fff7ed; }
+        .strip-pill-card.medium { border-left: 3px solid #2563eb; background: #eff6ff; }
+        .strip-pill-card.low { border-left: 3px solid #64748b; background: #f8fafc; }
+        .strip-pill-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-body);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .strip-pill-val {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--text-heading);
+        }
+
+        .analytics-row {
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 0.9rem;
+        }
+        .compact-chart-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 0.95rem 1.15rem;
+            box-shadow: var(--shadow-xs);
+            display: flex;
+            flex-direction: column;
+        }
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.7rem;
+            gap: 0.5rem;
+        }
+        .chart-title-text {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-heading);
+        }
+        .chart-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--primary-dark);
+            background: var(--primary-soft);
+            border: 1px solid var(--primary-border);
+            padding: 0.14rem 0.52rem;
+            border-radius: 999px;
+        }
+        .chart-body-wrapper {
+            position: relative;
+            height: 160px;
+            width: 100%;
+        }
+
+        .analytics-bottom-row {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 0.9rem;
+        }
+        .resolution-card, .dev-progress-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.2rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .resolution-pct-label {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            margin: 0.65rem 0 0.45rem;
+        }
+        .resolution-pct-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            letter-spacing: -0.02em;
+        }
+        .resolution-pct-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .res-bar-track, .dev-bar-track {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .res-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #10b981);
+            border-radius: 999px;
+            transition: width 0.55s ease;
+        }
+        .dev-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #1d4ed8, #10b981);
+            border-radius: 999px;
+        }
+        .resolution-counts-row {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+            flex-wrap: wrap;
+            margin-top: 0.65rem;
+            font-size: 0.8rem;
+            color: var(--text-body);
+        }
+        .res-count-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .res-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .res-dot.resolved { background: #10b981; }
+        .res-dot.remaining { background: #f59e0b; }
+
+        .milestone-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.38rem 0.85rem;
+            margin: 0.65rem 0 0.75rem;
+        }
+        .milestone-item {
+            font-size: 0.77rem;
+            font-weight: 600;
+            color: var(--text-body);
+            display: flex;
+            align-items: center;
+            gap: 0.38rem;
+        }
+        .milestone-check {
+            width: 16px;
+            height: 16px;
+            border-radius: 999px;
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid var(--success-border);
+            font-size: 0.65rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .dev-progress-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+        }
+
+        .table-container-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xs);
+            overflow: hidden;
+        }
+        .table-top-bar {
+            padding: 0.85rem 1.2rem;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .table-title {
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--text-heading);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .record-counter {
+            font-size: 0.73rem;
+            font-weight: 700;
+            background: var(--surface-muted);
+            color: var(--text-body);
+            padding: 0.14rem 0.55rem;
+            border-radius: 999px;
+        }
+
+        .toolbar-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            align-items: center;
+            width: 100%;
+        }
+        .search-field-box {
+            position: relative;
+            flex: 1 1 240px;
+            min-width: 190px;
+        }
+        .search-icon-inside {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            display: inline-flex;
+        }
+        .search-input-field {
+            width: 100%;
+            height: 38px;
+            padding: 0 0.85rem 0 2.25rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            color: var(--text-heading);
+            background: #ffffff;
+        }
+        .search-input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .select-filter-item {
+            height: 38px;
+            padding: 0 0.7rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-heading);
+            background: #ffffff;
+        }
+        .btn-filter-submit {
+            height: 38px;
+            padding: 0 1rem;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-filter-submit:hover { background: var(--primary-hover); }
+        .btn-reset-filters {
+            height: 38px;
+            padding: 0 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-body);
+            text-decoration: none;
+            background: #ffffff;
+        }
+
+        .issue-title-text {
+            font-weight: 700;
+            color: var(--text-heading);
+            font-size: 0.85rem;
+            max-width: 240px;
+        }
+        .location-meta { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.14rem; }
+        .student-cell-name { font-weight: 700; font-size: 0.83rem; color: var(--text-heading); }
+        .student-cell-email { font-size: 0.73rem; color: var(--text-muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+        .category-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: var(--surface-muted);
+            color: var(--text-heading);
+            padding: 0.16rem 0.5rem;
+            border-radius: 6px;
+        }
+        .date-display { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; }
+        .inline-status-form { margin: 0; }
+        .status-select-btn {
+            height: 32px;
+            padding: 0 0.55rem;
+            border-radius: 7px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid var(--border-strong);
+            background: #ffffff;
+            color: var(--text-heading);
+        }
+        .status-select-btn.pending { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+        .status-select-btn.in-progress { background: var(--info-bg); color: var(--info); border-color: var(--info-border); }
+        .status-select-btn.resolved { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+        .remarks-snippet { font-size: 0.75rem; color: var(--text-body); max-width: 210px; line-height: 1.35; }
+        .remarks-snippet.none { color: var(--text-muted); font-style: italic; }
+        .btn-table-manage {
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-border);
+            padding: 0.36rem 0.75rem;
+            border-radius: 7px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-table-manage:hover { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+        /* Urgent Alert Modal */
+        .urgent-alert-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(2px);
+            z-index: 120;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .urgent-alert-modal {
+            background: #ffffff;
+            border: 1px solid var(--danger-border);
+            border-radius: 16px;
+            max-width: 680px;
+            width: 100%;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.32);
+        }
+        .urgent-modal-header {
+            padding: 0.95rem 1.25rem;
+            background: var(--danger-bg);
+            border-bottom: 1px solid var(--danger-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .btn-sound-toggle {
+            background: #ffffff;
+            border: 1px solid var(--danger-border);
+            color: var(--danger);
+            border-radius: 8px;
+            padding: 0.35rem 0.7rem;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .urgent-modal-body {
+            padding: 1rem 1.25rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+        .urgent-item-card {
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 0.75rem 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .btn-view-ticket {
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-border);
+            padding: 0.34rem 0.7rem;
+            border-radius: 7px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .urgent-modal-footer {
+            padding: 0.85rem 1.25rem;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            justify-content: flex-end;
+            background: var(--surface-subtle);
+        }
+        .btn-acknowledge {
+            background: var(--navy-900);
+            color: #ffffff;
+            border: none;
+            padding: 0.55rem 1.15rem;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Manage Modal Internals */
+        .modal-top-bar {
+            padding: 0.95rem 1.25rem;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .modal-heading-group { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+        .modal-dialog-title { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
+        .btn-modal-close {
+            width: 30px; height: 30px; border-radius: 8px; border: none;
+            background: var(--surface-muted); color: var(--text-muted); font-size: 1.2rem; cursor: pointer;
+        }
+        .modal-content-scroll { padding: 1.2rem 1.25rem; }
+        .modal-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .meta-caption { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.14rem; }
+        .meta-info { font-size: 0.85rem; font-weight: 600; color: var(--text-heading); }
+        .section-label { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.35rem; }
+        .text-desc-block {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 0.8rem;
+            font-size: 0.85rem;
+            color: var(--text-body);
+            margin-bottom: 1rem;
+        }
+        .photo-block { margin-bottom: 1rem; }
+        .photo-img-thumbnail { max-width: 100%; max-height: 200px; border-radius: 10px; border: 1px solid var(--border-light); }
+        .modal-form-box {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 0.95rem;
+        }
+        .modal-form-title { font-size: 0.86rem; font-weight: 800; color: var(--text-heading); margin-bottom: 0.75rem; }
+        .form-row { margin-bottom: 0.75rem; }
+        .form-row-label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--text-body); margin-bottom: 0.25rem; }
+        .modal-select-input, .modal-textarea-input {
+            width: 100%;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            background: #ffffff;
+            color: var(--text-heading);
+            padding: 0.48rem 0.7rem;
+        }
+        .modal-textarea-input { min-height: 78px; resize: vertical; }
+        .modal-bottom-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.6rem;
+            margin-top: 1rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--border-light);
+        }
+        .btn-modal-cancel {
+            padding: 0.52rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: #ffffff;
+            color: var(--text-body);
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-modal-save {
+            padding: 0.52rem 1.15rem;
+            border-radius: 8px;
+            border: none;
+            background: var(--primary);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .inspection-card {
+            border: 1px solid var(--border-light);
+            border-left: 4px solid #7c3aed;
+            border-radius: 10px;
+            padding: 0.95rem 1rem;
+            background: #ffffff;
+        }
+        .dup-compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+        }
+
+        @media (max-width: 1366px) {
+            .chart-body-wrapper { height: 145px; }
+        }
+        @media (max-width: 1080px) {
+            .grouped-strips-grid, .analytics-row, .analytics-bottom-row { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .strip-items-4, .milestone-list, .modal-meta-grid, .dup-compare-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 560px) {
+            .strip-items-4, .milestone-list, .modal-meta-grid, .dup-compare-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+
+    <script>
+        function setElText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value || '';
+        }
+        function setElVal(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.value = value || '';
+        }
+
+        function openAdminModal(btn, evt) {
+            if (evt) {
+                evt.preventDefault();
+                evt.stopPropagation();
+            }
+            if (!btn) return false;
+
+            const id = btn.getAttribute('data-id') || '';
+            const tracking = btn.getAttribute('data-tracking') || '';
+            const title = btn.getAttribute('data-title') || '';
+            const category = btn.getAttribute('data-category') || '';
+            const predictedCategory = btn.getAttribute('data-predicted-category') || '';
+            const aiConfidence = btn.getAttribute('data-ai-confidence') || '0';
+            const aiReason = btn.getAttribute('data-ai-reason') || '';
+            const priority = btn.getAttribute('data-priority') || 'Medium';
+            const prioritySource = btn.getAttribute('data-priority-source') || 'Priority Classifier';
+            const priorityReasonText = btn.getAttribute('data-priority-reason') || '';
+            const reviewStatus = btn.getAttribute('data-review-status') || 'Auto-Classified';
+            const staffId = btn.getAttribute('data-staff-id') || '';
+            const staffName = btn.getAttribute('data-staff-name') || '';
+            const workAccepted = btn.getAttribute('data-work-accepted') === '1';
+            const acceptedAt = btn.getAttribute('data-accepted-at') || '';
+            const acceptedBy = btn.getAttribute('data-accepted-by') || staffName;
+            const expenseTotal = btn.getAttribute('data-expense-total') || '0.00';
+            const approvedExpense = btn.getAttribute('data-approved-expense') || '0.00';
+            const expenseCount = btn.getAttribute('data-expense-count') || '0';
+            const completionPhoto = btn.getAttribute('data-completion-photo') || '';
+            const completionRemarks = btn.getAttribute('data-completion-remarks') || '';
+            const inspectionStatus = btn.getAttribute('data-inspection-status') || 'Not Submitted';
+            const inspectionRemarks = btn.getAttribute('data-inspection-remarks') || '';
+            const inspectedBy = btn.getAttribute('data-inspected-by') || '';
+            const inspectedAt = btn.getAttribute('data-inspected-at') || '';
+            const reworkCount = btn.getAttribute('data-rework-count') || '0';
+            const location = btn.getAttribute('data-location') || '';
+            const student = btn.getAttribute('data-student') || '';
+            const email = btn.getAttribute('data-email') || '';
+            const date = btn.getAttribute('data-date') || '';
+            const status = btn.getAttribute('data-status') || 'Pending';
+            const desc = btn.getAttribute('data-desc') || '';
+            const photo = btn.getAttribute('data-photo') || '';
+            const remarks = btn.getAttribute('data-remarks') || '';
+
+            setElVal('mComplaintId', id);
+            setElVal('mOriginalPriority', priority);
+            setElText('mTracking', tracking);
+            setElText('mTitle', title);
+            setElText('mCategory', category);
+            setElText('mLocation', location);
+            setElText('mStudent', student);
+            setElText('mEmail', email);
+            setElText('mDate', date);
+            setElText('mStatusText', status);
+            setElText('mDesc', desc);
+
+            const acceptBox = document.getElementById('mStaffAcceptanceBox');
+            const acceptText = document.getElementById('mStaffAcceptanceText');
+            if (acceptBox && acceptText) {
+                if (workAccepted) {
+                    let msg = 'Accepted by ' + (acceptedBy || 'Assigned Staff') + (acceptedAt ? ' on ' + acceptedAt : '');
+                    if (completionPhoto) msg += ' \u2022 Completion photo uploaded';
+                    acceptText.textContent = msg;
+                    acceptBox.style.display = 'block';
+                } else if (staffName) {
+                    acceptText.textContent = 'Assigned to ' + staffName + ' (awaiting staff acceptance)';
+                    acceptBox.style.display = 'block';
+                } else {
+                    acceptBox.style.display = 'none';
+                }
+            }
+
+            const expBox = document.getElementById('mExpenseBox');
+            const expText = document.getElementById('mExpenseText');
+            const expLink = document.getElementById('mExpenseLink');
+            if (expBox && expText && expLink) {
+                expText.textContent = expenseCount + ' claim(s) \u2022 Submitted: Rs. ' + expenseTotal + ' \u2022 Approved: Rs. ' + approvedExpense;
+                expLink.href = '/admin/expenses?complaint_id=' + encodeURIComponent(id);
+                expBox.style.display = 'flex';
+            }
+
+            const mPrio = document.getElementById('mPriority');
+            if (mPrio) {
+                const badge = document.createElement('span');
+                badge.className = 'priority-badge ' + priority.toLowerCase();
+                badge.textContent = priority;
+                mPrio.replaceChildren(badge);
+            }
+
+            const mSource = document.getElementById('mPrioritySource');
+            if (mSource) {
+                const srcLabel = reviewStatus === 'Needs Admin Review' ? 'Needs Admin Review' : prioritySource;
+                mSource.textContent = priorityReasonText ? (srcLabel + ' \u2014 ' + priorityReasonText) : srcLabel;
+            }
+
+            const aiCatBox = document.getElementById('mAiCategoryInsight');
+            if (aiCatBox) {
+                if (predictedCategory) {
+                    const confLabel = aiConfidence && aiConfidence !== '0' ? ' (' + aiConfidence + '% confidence)' : '';
+                    const reasonPart = aiReason ? '<div style="margin-top:0.2rem; color:#475569;">' + aiReason.replace(/</g, '&lt;') + '</div>' : '';
+                    aiCatBox.innerHTML = '<strong>Recommended Category:</strong> ' + predictedCategory.replace(/</g, '&lt;') + confLabel + ' &bull; <strong>Status:</strong> ' + reviewStatus.replace(/</g, '&lt;') + reasonPart;
+                    aiCatBox.style.display = 'block';
+                } else {
+                    aiCatBox.style.display = 'none';
+                }
+            }
+
+            const updateForm = document.getElementById('adminUpdateForm');
+            if (updateForm) updateForm.action = '/admin/complaint/' + id + '/update';
+            setElVal('updateStatus', status);
+            setElVal('updatePriority', priority);
+            setElVal('updateCategory', category);
+            setElVal('updateStaffId', staffId);
+            setElVal('priorityReason', '');
+
+            const feedbackEl = document.getElementById('mFormFeedback');
+            if (feedbackEl) {
+                feedbackEl.style.display = 'none';
+                feedbackEl.textContent = '';
+            }
+            togglePriorityReasonRequired();
+            setElVal('updateRemarks', remarks);
+
+            const photoContainer = document.getElementById('mPhotoContainer');
+            if (photoContainer) {
+                let htmlParts = '';
+                if (photo && photo.trim() !== '') {
+                    const url = '/static/uploads/' + encodeURIComponent(photo);
+                    htmlParts += `<a href="${url}" target="_blank" title="Click to view full image"><img src="${url}" alt="Complaint Photo" class="photo-img-thumbnail"></a><div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Student Reported Photo &nearr;</div>`;
+                } else {
+                    htmlParts += '<span style="color:var(--text-muted); font-size:0.83rem; font-style:italic;">No photo was attached by the student.</span>';
+                }
+                if (completionPhoto && completionPhoto.trim() !== '') {
+                    const compUrl = '/static/uploads/' + encodeURIComponent(completionPhoto);
+                    htmlParts += `<div style="margin-top:0.8rem; padding-top:0.7rem; border-top:1px dashed #cbd5e1;"><div style="font-size:0.75rem; font-weight:700; color:#15803d; margin-bottom:0.35rem;">Staff Completion Photo</div><a href="${compUrl}" target="_blank"><img src="${compUrl}" alt="Completion Photo" class="photo-img-thumbnail"></a></div>`;
+                }
+                if (completionRemarks || (inspectionStatus && inspectionStatus !== 'Not Submitted')) {
+                    htmlParts += '<div style="margin-top:0.7rem; padding:0.65rem 0.8rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:0.8rem; color:#334155;">';
+                    if (completionRemarks) htmlParts += '<div><strong>Staff Completion Remarks:</strong> ' + completionRemarks.replace(/</g, '&lt;') + '</div>';
+                    if (inspectionStatus && inspectionStatus !== 'Not Submitted') {
+                        htmlParts += '<div style="margin-top:0.25rem;"><strong>Inspection Status:</strong> ' + inspectionStatus.replace(/</g, '&lt;') + (reworkCount && reworkCount !== '0' ? ' (Reworks: ' + reworkCount + ')' : '') + '</div>';
+                        if (inspectionRemarks) htmlParts += '<div><strong>Admin Inspection Remarks:</strong> ' + inspectionRemarks.replace(/</g, '&lt;') + (inspectedBy ? ' \u2014 ' + inspectedBy.replace(/</g, '&lt;') : '') + (inspectedAt ? ' (' + inspectedAt.replace(/</g, '&lt;') + ')' : '') + '</div>';
+                    }
+                    htmlParts += '</div>';
+                }
+                photoContainer.innerHTML = htmlParts;
+            }
+
+            const modalEl = document.getElementById('adminModal');
+            if (modalEl) modalEl.classList.add('active');
+
+            const histWrap = document.getElementById('mPriorityHistoryWrap');
+            const histList = document.getElementById('mPriorityHistoryList');
+            if (histWrap && histList && id) {
+                histWrap.style.display = 'none';
+                histList.innerHTML = '';
+                fetch('/admin/complaint/' + id + '/priority-history', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(data => {
+                        if (data && data.history && data.history.length > 0) {
+                            histList.innerHTML = data.history.map(h =>
+                                `<div style="padding:0.35rem 0.5rem; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px;"><strong>${h.previous_priority} &rarr; ${h.new_priority}</strong> by <em>${h.admin_username}</em> (${h.changed_at})<br><span style="color:#475569;">Reason: ${h.change_reason}</span></div>`
+                            ).join('');
+                            histWrap.style.display = 'block';
+                        }
+                    }).catch(() => {});
+            }
+            return false;
+        }
+
+        function togglePriorityReasonRequired() {
+            var origEl = document.getElementById('mOriginalPriority');
+            var currEl = document.getElementById('updatePriority');
+            var row = document.getElementById('priorityReasonRow');
+            var input = document.getElementById('priorityReason');
+            if (!origEl || !currEl || !row || !input) return;
+            if (origEl.value && currEl.value && origEl.value !== currEl.value) {
+                row.style.display = 'block';
+                input.required = true;
+            } else {
+                row.style.display = 'none';
+                input.required = false;
+            }
+        }
+
+        function closeAdminModal() {
+            var modalEl = document.getElementById('adminModal');
+            if (modalEl) modalEl.classList.remove('active');
+        }
+
+        function submitAdminUpdateForm(e) {
+            if (e) e.preventDefault();
+            var adminForm = document.getElementById('adminUpdateForm');
+            if (!adminForm) return false;
+            if (adminForm.dataset.submitting === '1') return false;
+            adminForm.dataset.submitting = '1';
+
+            var feedback = document.getElementById('mFormFeedback');
+            var saveBtn = document.getElementById('btnModalSave');
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving...';
+            }
+            if (feedback) feedback.style.display = 'none';
+
+            var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            var csrfVal = csrfMeta ? csrfMeta.getAttribute('content') : '';
+            fetch(adminForm.getAttribute('action'), {
+                method: 'POST',
+                body: new FormData(adminForm),
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrfVal }
+            })
+            .then(function(res) {
+                return res.json().then(function(data) { return { ok: res.ok, data: data }; });
+            })
+            .then(function(result) {
+                if (!result.ok || !result.data.success) {
+                    if (feedback) {
+                        feedback.style.display = 'block';
+                        feedback.style.background = '#fef2f2';
+                        feedback.style.color = '#991b1b';
+                        feedback.style.border = '1px solid #fecaca';
+                        feedback.textContent = result.data.message || result.data.error || 'Failed to save changes.';
+                    }
+                    return;
+                }
+                if (feedback) {
+                    feedback.style.display = 'block';
+                    feedback.style.background = '#f0fdf4';
+                    feedback.style.color = '#166534';
+                    feedback.style.border = '1px solid #bbf7d0';
+                    feedback.textContent = result.data.message || 'Changes saved permanently to SQLite.';
+                }
+                if (typeof window.applyAdminLiveState === 'function') {
+                    window.applyAdminLiveState(result.data, result.data.message);
+                }
+                setTimeout(function() {
+                    closeAdminModal();
+                }, 350);
+            })
+            .catch(function() {
+                if (feedback) {
+                    feedback.style.display = 'block';
+                    feedback.style.background = '#fef2f2';
+                    feedback.style.color = '#991b1b';
+                    feedback.style.border = '1px solid #fecaca';
+                    feedback.textContent = 'Network or server error while saving changes. Your edits remain open.';
+                }
+            })
+            .finally(function() {
+                adminForm.dataset.submitting = '0';
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Changes';
+                }
+            });
+            return false;
+        }
+
+        function escapeDupHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showDuplicateReviewMessage(isSuccess, text) {
+            var box = document.getElementById('duplicateReviewFeedback');
+            if (!box) return;
+            box.className = 'alert-item ' + (isSuccess ? 'alert-success' : 'alert-error');
+            box.textContent = text;
+            box.style.display = 'flex';
+        }
+
+        function syncDuplicateCounts(pendingCount) {
+            var counterEl = document.getElementById('pendingDuplicateCounter');
+            if (counterEl && typeof pendingCount === 'number') {
+                counterEl.textContent = pendingCount + ' flagged';
+            }
+            var sidebarLink = document.querySelector('#adminSidebar a[href$="#duplicateReviewSection"]');
+            if (sidebarLink && typeof pendingCount === 'number') {
+                var badge = sidebarLink.querySelector('.sidebar-badge');
+                if (pendingCount > 0) {
+                    if (!badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'sidebar-badge amber';
+                        sidebarLink.appendChild(badge);
+                    }
+                    badge.textContent = pendingCount;
+                } else if (badge) {
+                    badge.remove();
+                }
+            }
+            var listEl = document.getElementById('pendingDuplicatesList');
+            if (listEl && listEl.querySelectorAll('[data-dup-card-id]').length === 0) {
+                if (!document.getElementById('pendingDupEmptyState')) {
+                    listEl.innerHTML = '<div id="pendingDupEmptyState" style="text-align:center; padding:0.9rem; color:var(--text-muted); font-size:0.85rem;">No unreviewed potential duplicate complaints currently flagged.</div>';
+                }
+            }
+            var linkedListEl = document.getElementById('linkedDuplicatesList');
+            var linkedSectionEl = document.getElementById('linkedDuplicatesSection');
+            var linkedHeaderEl = document.getElementById('linkedDuplicatesHeader');
+            if (linkedListEl && linkedSectionEl && linkedHeaderEl) {
+                var linkedCount = linkedListEl.querySelectorAll('[data-linked-id]').length;
+                linkedHeaderEl.textContent = 'Confirmed Linked Duplicates (' + linkedCount + ')';
+                linkedSectionEl.style.display = linkedCount > 0 ? 'block' : 'none';
+            }
+        }
+
+        function submitDuplicateReviewForm(e, form) {
+            if (e) e.preventDefault();
+            if (!form) return false;
+            if (form.dataset.submitting === '1') return false;
+
+            var submitter = (e && e.submitter) ? e.submitter : null;
+            var actionVal = (submitter && submitter.value) ? submitter.value : (form.dataset.pendingAction || '');
+            if (!actionVal) return false;
+
+            if (form.dataset.confirmPrompt && !window.confirm(form.dataset.confirmPrompt)) {
+                return false;
+            }
+
+            form.dataset.submitting = '1';
+            var buttons = Array.from(form.querySelectorAll('button[type="submit"]'));
+            buttons.forEach(function(btn) {
+                btn.dataset.origText = btn.textContent;
+                btn.disabled = true;
+            });
+            if (submitter) {
+                submitter.textContent = 'Processing...';
+            }
+
+            var fd = new FormData(form);
+            fd.set('action', actionVal);
+
+            var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            var csrfInput = form.querySelector('input[name="csrf_token"]');
+            var csrfVal = (csrfMeta && csrfMeta.getAttribute('content')) || (csrfInput ? csrfInput.value : '');
+            if (csrfVal && !fd.get('csrf_token')) {
+                fd.set('csrf_token', csrfVal);
+            }
+
+            var postUrl = form.getAttribute('action') || form.dataset.reviewUrl || '';
+            if (!postUrl) {
+                delete form.dataset.submitting;
+                buttons.forEach(function(btn) {
+                    btn.disabled = false;
+                    if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+                });
+                showDuplicateReviewMessage(false, 'Duplicate review URL is missing.');
+                return false;
+            }
+
+            fetch(postUrl, {
+                method: 'POST',
+                body: fd,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfVal
+                }
+            })
+            .then(function(res) {
+                return res.text().then(function(rawText) {
+                    var parsed = null;
+                    try {
+                        parsed = rawText ? JSON.parse(rawText) : null;
+                    } catch (parseErr) {
+                        parsed = null;
+                    }
+                    return { ok: res.ok, status: res.status, data: parsed };
+                });
+            })
+            .then(function(result) {
+                if (!result.ok || !result.data || !result.data.success) {
+                    var errMsg = (result.data && (result.data.message || result.data.error))
+                        || ('Failed to complete duplicate review (HTTP ' + result.status + ').');
+                    throw new Error(errMsg);
+                }
+
+                var data = result.data;
+                var cid = data.complaint_id || form.getAttribute('data-complaint-id');
+                var pendingCard = document.getElementById('pendingDupCard-' + cid);
+                if (pendingCard) pendingCard.remove();
+
+                if (actionVal === 'confirm' && data.linked_item) {
+                    var linkedList = document.getElementById('linkedDuplicatesList');
+                    if (linkedList && !document.getElementById('linkedDupRow-' + cid)) {
+                        var item = data.linked_item;
+                        var rowEl = document.createElement('div');
+                        rowEl.id = 'linkedDupRow-' + item.id;
+                        rowEl.setAttribute('data-linked-id', String(item.id));
+                        rowEl.style.cssText = 'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; font-size:0.8rem; background:var(--surface-subtle); border:1px solid var(--border-light); border-radius:8px; padding:0.5rem 0.75rem;';
+                        rowEl.innerHTML = ''
+                            + '<div>'
+                            + '<span class="tracking-code">' + escapeDupHtml(item.tracking_id) + '</span> '
+                            + '<strong>(' + escapeDupHtml(item.issue_title) + ')</strong> '
+                            + '&rarr; linked as duplicate of '
+                            + '<span class="tracking-code">' + escapeDupHtml(item.orig_tracking_id) + '</span> '
+                            + '<span style="color:var(--text-muted);">(' + escapeDupHtml(item.similarity_pct) + '% match)</span>'
+                            + '</div>'
+                            + '<form action="/admin/complaint/' + encodeURIComponent(item.id) + '/duplicate-review" method="POST" class="duplicate-review-form" data-complaint-id="' + escapeDupHtml(item.id) + '" data-review-url="/admin/complaint/' + encodeURIComponent(item.id) + '/duplicate-review" data-confirm-prompt="Unlink this duplicate complaint record?" onsubmit="return submitDuplicateReviewForm(event, this)" style="display:inline;">'
+                            + '<input type="hidden" name="csrf_token" value="' + escapeDupHtml(csrfVal) + '">'
+                            + '<button type="submit" name="action" value="separate" onclick="this.form.dataset.pendingAction=\'separate\'" class="btn-ds btn-ds-secondary btn-ds-sm">Unlink / Keep Separate</button>'
+                            + '</form>';
+                        linkedList.prepend(rowEl);
+                    }
+                } else if (actionVal === 'separate') {
+                    var linkedRow = document.getElementById('linkedDupRow-' + cid);
+                    if (linkedRow) linkedRow.remove();
+                }
+
+                syncDuplicateCounts(data.pending_duplicate_count);
+                showDuplicateReviewMessage(true, data.message || 'Duplicate review updated successfully.');
+            })
+            .catch(function(err) {
+                delete form.dataset.submitting;
+                buttons.forEach(function(btn) {
+                    btn.disabled = false;
+                    if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+                });
+                showDuplicateReviewMessage(false, (err && err.message) || 'Network or server error while updating duplicate review.');
+            });
+
+            return false;
+        }
+
+        var soundMuted = localStorage.getItem('alertSoundMuted') === 'true';
+        function playAlertChime() {
+            if (soundMuted) return;
+            try {
+                var AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                var ctx = new AudioContext();
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch (e) {}
+        }
+        function toggleAlertSound() {
+            soundMuted = !soundMuted;
+            localStorage.setItem('alertSoundMuted', soundMuted ? 'true' : 'false');
+            var btn = document.getElementById('soundToggleBtn');
+            if (btn) btn.textContent = soundMuted ? 'Sound Muted' : 'Sound On';
+        }
+        function openUrgentAlertModal() {
+            var modal = document.getElementById('urgentAlertModal');
+            if (modal) modal.style.display = 'flex';
+        }
+        function closeUrgentAlertModal() {
+            var modal = document.getElementById('urgentAlertModal');
+            if (modal) {
+                modal.style.display = 'none';
+                var currentIds = Array.from(modal.querySelectorAll('.tracking-code')).map(function(el) { return el.textContent.trim(); });
+                sessionStorage.setItem('dismissedUrgentIds', JSON.stringify(currentIds));
+                try { localStorage.setItem('dismissedUrgentIds', JSON.stringify(currentIds)); } catch (e) {}
+            }
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeUrgentAlertModal();
+        });
+    </script>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Admin Dashboard</h1>
+                <p>Operations &amp; Facilities Console</p>
+            </div>
+            <div class="header-actions">
+                <button type="button" onclick="openUrgentAlertModal()" class="btn-secondary" id="urgentBellBtn" style="{% if urgent_alerts %}border-color:var(--danger-border); background:var(--danger-bg); color:var(--danger);{% endif %}">
+                    <span>Urgent Alerts</span>
+                    <span id="urgentBellCount" class="badge-pill" style="background:{% if urgent_alerts %}#dc2626{% else %}#64748b{% endif %}; color:#ffffff; padding:0.06rem 0.42rem;">{{ urgent_alerts|length if urgent_alerts else 0 }}</span>
+                </button>
+                <a href="/admin/unassigned" class="btn-secondary">Unassigned Queue ({{ stats.unassigned or 0 }})</a>
+                <a href="/report" target="_blank" class="btn-primary">+ Log Ticket</a>
+                <a href="/admin/logout" class="btn-ds btn-ds-danger">Sign Out</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            <div id="urgentQueueBanner" class="alert-item alert-error" style="justify-content:space-between; flex-wrap:wrap;{% if not urgent_alerts %} display:none;{% endif %}">
+                <div>
+                    <strong>Urgent Safety &amp; Priority Queue:</strong>
+                    <span id="urgentBannerSummary">{{ critical_alerts|length }} Critical safety alert(s) and {{ high_alerts|length }} High-priority complaint(s) require attention.</span>
+                </div>
+                <div style="display:flex; gap:0.5rem;">
+                    <button type="button" onclick="openUrgentAlertModal()" class="btn-ds btn-ds-danger btn-ds-sm">Inspect Urgent Queue</button>
+                    <a href="#complaintsTableSection" class="btn-ds btn-ds-secondary btn-ds-sm">Jump to Tickets &darr;</a>
+                </div>
+            </div>
+
+            <div id="urgentAlertModal" class="urgent-alert-overlay">
+                <div class="urgent-alert-modal">
+                    <div class="urgent-modal-header">
+                        <div>
+                            <h3 id="urgentModalHeading" style="margin: 0; font-size: 1rem; color: #991b1b; font-weight: 800;">
+                                ATTENTION REQUIRED: {{ critical_alerts|length }} Critical &amp; {{ high_alerts|length }} High Issue{% if urgent_alerts|length != 1 %}s{% endif %}
+                            </h3>
+                            <p style="margin: 0.15rem 0 0; font-size: 0.78rem; color: #b91c1c;">
+                                Critical safety emergencies escalate immediately; High-priority issues require urgent scheduling
+                            </p>
+                        </div>
+                        <button type="button" class="btn-sound-toggle" onclick="toggleAlertSound()" id="soundToggleBtn">Sound On</button>
+                    </div>
+                    <div class="urgent-modal-body">
+                        <div id="urgentCriticalSection" style="{% if not critical_alerts %}display:none;{% endif %} background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:0.75rem 0.85rem;">
+                            <div id="urgentCriticalHeading" style="font-size:0.76rem; font-weight:800; color:#991b1b; text-transform:uppercase; margin-bottom:0.5rem;">
+                                Critical Safety Alerts ({{ critical_alerts|length }}) &mdash; Immediate Escalation
+                            </div>
+                            <div id="urgentCriticalList" style="display:flex; flex-direction:column; gap:0.55rem;">
+                                {% for alert in critical_alerts %}
+                                <div class="urgent-item-card" data-complaint-id="{{ alert.id }}" data-tracking-id="{{ alert.tracking_id }}" style="border-left: 4px solid #dc2626;">
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.25rem; flex-wrap:wrap;">
+                                            <span class="tracking-code">{{ alert.tracking_id }}</span>
+                                            <span class="priority-badge critical">Critical</span>
+                                            <span style="font-size: 0.76rem; color: var(--text-muted);">{{ alert.campus_location }}</span>
+                                        </div>
+                                        <div style="font-weight: 700; font-size: 0.88rem; color: var(--text-heading);">{{ alert.issue_title }}</div>
+                                        <div style="font-size: 0.74rem; color: #991b1b; margin-top: 0.14rem;">
+                                            {{ alert.priority_reason or 'Critical safety rule or immediate danger detected' }}
+                                        </div>
+                                        <div style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.14rem;">
+                                            Dept: {{ alert.department_name or alert.suggested_department or 'Facilities' }} &bull; {{ alert.submitted_at }}
+                                        </div>
+                                    </div>
+                                    <a href="#complaintsTableSection" onclick="closeUrgentAlertModal()" class="btn-view-ticket">View Ticket &darr;</a>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div id="urgentHighSection" style="{% if not high_alerts %}display:none;{% endif %} background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:0.75rem 0.85rem;">
+                            <div id="urgentHighHeading" style="font-size:0.76rem; font-weight:800; color:#c2410c; text-transform:uppercase; margin-bottom:0.5rem;">
+                                High-Priority Warnings ({{ high_alerts|length }}) &mdash; Urgent Attention
+                            </div>
+                            <div id="urgentHighList" style="display:flex; flex-direction:column; gap:0.55rem;">
+                                {% for alert in high_alerts %}
+                                <div class="urgent-item-card" data-complaint-id="{{ alert.id }}" data-tracking-id="{{ alert.tracking_id }}" style="border-left: 4px solid #ea580c;">
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.25rem; flex-wrap:wrap;">
+                                            <span class="tracking-code">{{ alert.tracking_id }}</span>
+                                            <span class="priority-badge high">High</span>
+                                            <span style="font-size: 0.76rem; color: var(--text-muted);">{{ alert.campus_location }}</span>
+                                        </div>
+                                        <div style="font-weight: 700; font-size: 0.88rem; color: var(--text-heading);">{{ alert.issue_title }}</div>
+                                        <div style="font-size: 0.74rem; color: #9a3412; margin-top: 0.14rem;">
+                                            {{ alert.priority_reason or 'High urgency facility issue' }}
+                                        </div>
+                                        <div style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.14rem;">
+                                            Dept: {{ alert.department_name or alert.suggested_department or 'Facilities' }} &bull; {{ alert.submitted_at }}
+                                        </div>
+                                    </div>
+                                    <a href="#complaintsTableSection" onclick="closeUrgentAlertModal()" class="btn-view-ticket">View Ticket &darr;</a>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="urgent-modal-footer">
+                        <button type="button" onclick="closeUrgentAlertModal()" class="btn-acknowledge">
+                            Acknowledge Alerts &amp; Dismiss
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-box">
+                    {% for category, msg in messages %}
+                    <div class="alert-item alert-{{ category }}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Section 1: Core Overview KPIs -->
+            <div>
+                <div class="stats-section-label">Complaint Overview</div>
+                <section class="metrics-row">
+                    <a href="/admin/dashboard" class="metric-card">
+                        <div class="metric-top">
+                            <span class="metric-label">Total Complaints</span>
+                            <span class="metric-icon-pill total" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+                            </span>
+                        </div>
+                        <div class="metric-bottom">
+                            <span class="metric-value" id="kpiTotalCount">{{ stats.total }}</span>
+                            <span class="metric-status-hint">All tickets</span>
+                        </div>
+                    </a>
+
+                    <a href="/admin/dashboard?status=Pending" class="metric-card">
+                        <div class="metric-top">
+                            <span class="metric-label">Pending Action</span>
+                            <span class="metric-icon-pill pending" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </span>
+                        </div>
+                        <div class="metric-bottom">
+                            <span class="metric-value" id="kpiPendingCount">{{ stats.pending }}</span>
+                            <span class="metric-status-hint" style="color: var(--warning);">Needs review</span>
+                        </div>
+                    </a>
+
+                    <a href="/admin/dashboard?status=In Progress" class="metric-card">
+                        <div class="metric-top">
+                            <span class="metric-label">In Progress</span>
+                            <span class="metric-icon-pill progress" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                            </span>
+                        </div>
+                        <div class="metric-bottom">
+                            <span class="metric-value" id="kpiInProgressCount">{{ stats.in_progress }}</span>
+                            <span class="metric-status-hint" style="color: var(--info);">Active repairs</span>
+                        </div>
+                    </a>
+
+                    <a href="/admin/dashboard?status=Resolved" class="metric-card">
+                        <div class="metric-top">
+                            <span class="metric-label">Resolved</span>
+                            <span class="metric-icon-pill resolved" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </span>
+                        </div>
+                        <div class="metric-bottom">
+                            <span class="metric-value" id="kpiResolvedCount">{{ stats.resolved }}</span>
+                            <span class="metric-status-hint" style="color: var(--success);">Fixed &amp; verified</span>
+                        </div>
+                    </a>
+                </section>
+            </div>
+
+            <!-- Section 2: Grouped Operations Queues & Priority Triage -->
+            <section class="grouped-strips-grid">
+                <div class="strip-panel">
+                    <div class="strip-panel-title">
+                        <span>Workforce &amp; Operations Queues</span>
+                        <a href="/admin/analytics" style="color:var(--primary); text-decoration:none; text-transform:none; letter-spacing:0;">View Reports &rarr;</a>
+                    </div>
+                    <div class="strip-items-4">
+                        <a href="/admin/unassigned" class="strip-pill-card">
+                            <span class="strip-pill-label">Unassigned</span>
+                            <span class="strip-pill-val" style="color:var(--warning);">{{ stats.unassigned or 0 }}</span>
+                        </a>
+                        <a href="/admin/assigned" class="strip-pill-card">
+                            <span class="strip-pill-label">Assigned</span>
+                            <span class="strip-pill-val" style="color:var(--info);">{{ stats.assigned or 0 }}</span>
+                        </a>
+                        <a href="/admin/staff" class="strip-pill-card">
+                            <span class="strip-pill-label">Active Staff</span>
+                            <span class="strip-pill-val" style="color:var(--success);">{{ stats.staff_count or 0 }}</span>
+                        </a>
+                        <a href="/admin/departments" class="strip-pill-card">
+                            <span class="strip-pill-label">Departments</span>
+                            <span class="strip-pill-val">8</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="strip-panel">
+                    <div class="strip-panel-title">
+                        <span>Priority Distribution Filter</span>
+                        <a href="/admin/dashboard" style="color:var(--text-muted); text-decoration:none; text-transform:none; letter-spacing:0;">Show All</a>
+                    </div>
+                    <div class="strip-items-4">
+                        <a href="/admin/dashboard?priority=Critical" class="strip-pill-card critical">
+                            <span class="strip-pill-label" style="color:var(--danger);">Critical</span>
+                            <span class="strip-pill-val" id="prioCriticalCount" style="color:var(--danger);">{{ stats.critical or 0 }}</span>
+                        </a>
+                        <a href="/admin/dashboard?priority=High" class="strip-pill-card high">
+                            <span class="strip-pill-label" style="color:#c2410c;">High</span>
+                            <span class="strip-pill-val" id="prioHighCount" style="color:#c2410c;">{{ stats.high or 0 }}</span>
+                        </a>
+                        <a href="/admin/dashboard?priority=Medium" class="strip-pill-card medium">
+                            <span class="strip-pill-label" style="color:var(--info);">Medium</span>
+                            <span class="strip-pill-val" id="prioMediumCount" style="color:var(--info);">{{ stats.medium or 0 }}</span>
+                        </a>
+                        <a href="/admin/dashboard?priority=Low" class="strip-pill-card low">
+                            <span class="strip-pill-label">Low</span>
+                            <span class="strip-pill-val" id="prioLowCount">{{ stats.low or 0 }}</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Compact Analytics Charts -->
+            <section id="analyticsSection" class="analytics-row">
+                <div class="compact-chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title-text">Complaints by Category</div>
+                        <span class="chart-badge">Real-time SQLite</span>
+                    </div>
+                    <div class="chart-body-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="compact-chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title-text">Complaints by Status</div>
+                        <span class="chart-badge">Active Workflow</span>
+                    </div>
+                    <div class="chart-body-wrapper">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Resolution Rate & Expenses Summary + Project Progress -->
+            <section class="analytics-bottom-row">
+                <div class="resolution-card">
+                    <div class="panel-title">
+                        <span>Complaint Resolution Rate</span>
+                        <span class="chart-badge" style="margin-left: auto;">Live SQLite</span>
+                    </div>
+                    <div class="resolution-pct-label">
+                        <span class="resolution-pct-value" id="resolutionPctDisplay">{{ resolution_pct }}%</span>
+                        <span class="resolution-pct-sub">of all complaints resolved</span>
+                    </div>
+                    <div class="res-bar-track">
+                        <div class="res-bar-fill" id="resolutionBar" data-pct="{{ resolution_pct }}"></div>
+                    </div>
+                    <div class="resolution-counts-row">
+                        <div class="res-count-item" id="resResolvedItem">
+                            <span class="res-dot resolved"></span>
+                            Resolved: <strong>{{ stats.resolved }}</strong>
+                        </div>
+                        <div class="res-count-item" id="resRemainingItem">
+                            <span class="res-dot remaining"></span>
+                            Remaining: <strong>{{ remaining_count }}</strong>
+                        </div>
+                        <div class="res-count-item" id="resTotalItem" style="color: var(--text-muted);">
+                            Total: <strong>{{ stats.total }}</strong>
+                        </div>
+                    </div>
+                    <div style="margin-top:0.85rem; padding-top:0.8rem; border-top:1px dashed var(--border-light); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                        <div>
+                            <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Total Approved Repair Expenses</div>
+                            <div style="font-size:1.18rem; font-weight:800; color:var(--success);">Rs. {{ '%.2f'|format(stats.approved_expense_total or 0) }} <span style="font-size:0.76rem; color:var(--text-muted); font-weight:600;">(Paid: Rs. {{ '%.2f'|format(stats.paid_expense_total or 0) }})</span></div>
+                        </div>
+                        <a href="/admin/expenses" class="btn-ds btn-ds-secondary btn-ds-sm">Expenses &amp; Payments &nearr;</a>
+                    </div>
+                </div>
+
+                <div class="dev-progress-card">
+                    <div class="panel-title">
+                        <span>Project Development Progress</span>
+                        <span class="chart-badge" style="margin-left: auto;">10 / 10 Done</span>
+                    </div>
+                    <div class="milestone-list">
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Homepage &amp; Landing Page</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Complaint Report Form + Photo Upload</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> SQLite Database Persistence</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Unique Tracking ID Generation</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Student Dashboard + Search &amp; Filters</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Admin Authentication (Login / Logout)</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Admin Dashboard with Status Management</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Inline &amp; Modal Status Updates + Remarks</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Analytics Charts (Category + Status)</div>
+                        <div class="milestone-item"><span class="milestone-check">&#10003;</span> Responsive SaaS UI Redesign</div>
+                    </div>
+                    <div>
+                        <div class="dev-progress-label-row">
+                            <span>Overall Completion</span>
+                            <span style="color: #10b981; font-weight: 800;">100%</span>
+                        </div>
+                        <div class="dev-bar-track">
+                            <div class="dev-bar-fill"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: Pending Work Inspections -->
+            <section id="pendingInspectionsSection" class="table-container-card">
+                <div class="table-top-bar" style="background: var(--purple-bg);">
+                    <div class="table-title" style="color:var(--purple);">
+                        <span>Pending Work Inspections</span>
+                        <span class="record-counter" style="background:#ede9fe; color:var(--purple);">{{ pending_inspection_count|default(0) }} awaiting review</span>
+                    </div>
+                    <div style="font-size: 0.77rem; font-weight: 700; color: var(--purple);">
+                        Admin verification required before marking Resolved
+                    </div>
+                </div>
+                <div style="padding: 0.95rem 1.2rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                    {% if pending_inspections %}
+                        {% for p in pending_inspections %}
+                        <div class="inspection-card">
+                            <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap; margin-bottom:0.35rem;">
+                                <span class="tracking-code">{{ p.tracking_id }}</span>
+                                <span class="priority-badge {{ (p.priority or 'Medium')|lower }}">{{ p.priority or 'Medium' }}</span>
+                                <span class="category-tag">{{ p.issue_category }}</span>
+                                {% if p.rework_count and p.rework_count > 0 %}
+                                <span class="badge-pill" style="background:var(--danger-bg); color:var(--danger); border-color:var(--danger-border);">
+                                    Prior Reworks: {{ p.rework_count }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div style="font-weight:800; font-size:0.95rem; color:var(--text-heading); margin-bottom:0.2rem;">{{ p.issue_title }}</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem;">
+                                {{ p.campus_location }} &bull; Staff: <strong>{{ p.staff_name or 'Assigned Staff' }}</strong>{% if p.staff_email %} ({{ p.staff_email }}){% endif %}
+                            </div>
+                            <div style="background:var(--surface-subtle); border:1px solid var(--border-light); border-radius:8px; padding:0.6rem 0.8rem; font-size:0.83rem; color:var(--text-heading); margin-bottom:0.6rem;">
+                                <strong>Completion Remarks:</strong> {{ p.completion_remarks or p.admin_remarks or 'No remarks entered.' }}
+                            </div>
+                            {% if p.completion_photo_filename %}
+                            <div style="margin-bottom:0.6rem;">
+                                <div style="font-size:0.73rem; font-weight:700; color:var(--success); margin-bottom:0.25rem;">Completion Photo Preview:</div>
+                                <a href="{{ url_for('static', filename='uploads/' + p.completion_photo_filename) }}" target="_blank">
+                                    <img src="{{ url_for('static', filename='uploads/' + p.completion_photo_filename) }}" alt="Completion Evidence" style="max-width:210px; max-height:125px; border-radius:8px; border:1px solid var(--border-strong); object-fit:cover;">
+                                </a>
+                            </div>
+                            {% else %}
+                            <div style="font-size:0.77rem; color:var(--text-muted); font-style:italic; margin-bottom:0.6rem;">No completion photo uploaded.</div>
+                            {% endif %}
+                            <form action="/admin/complaint/{{ p.id }}/inspect" method="POST" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="text" name="inspection_remarks" required class="form-control" placeholder="Enter inspection remarks (required for approval or rework)..." style="flex:1; min-width:230px;">
+                                <button type="submit" name="action" value="approve" class="btn-ds btn-ds-success">Approve &amp; Close</button>
+                                <button type="submit" name="action" value="rework" class="btn-ds" style="background:#dc2626; color:#ffffff;">Request Rework</button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem;">
+                            No completed work orders are currently waiting for Admin inspection.
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <!-- Section 6: Duplicate Complaints Review -->
+            <section id="duplicateReviewSection" class="table-container-card">
+                <div class="table-top-bar" style="background: var(--warning-bg);">
+                    <div class="table-title" style="color:var(--warning);">
+                        <span>Duplicate Complaints Review</span>
+                        <span id="pendingDuplicateCounter" class="record-counter" style="background:#fef3c7; color:var(--warning);">{{ pending_duplicate_count|default(0) }} flagged</span>
+                    </div>
+                    <div style="font-size: 0.77rem; font-weight: 700; color: var(--warning);">
+                        Compare potential duplicates side by side (both records are always preserved)
+                    </div>
+                </div>
+                <div style="padding: 0.95rem 1.2rem; display: flex; flex-direction: column; gap: 0.85rem;">
+                    <div id="duplicateReviewFeedback" class="alert-item" style="display:none;" role="status"></div>
+
+                    <div id="pendingDuplicatesList" style="display:flex; flex-direction:column; gap:0.85rem;">
+                        {% if potential_duplicates %}
+                            {% for d in potential_duplicates %}
+                            <div id="pendingDupCard-{{ d.id }}" data-dup-card-id="{{ d.id }}" style="border: 1px solid var(--warning-border); border-left: 4px solid #d97706; border-radius: 10px; padding: 0.95rem; background: #ffffff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.7rem;">
+                                    <span class="badge-pill" style="background:var(--warning-bg); color:var(--warning); border-color:var(--warning-border);">
+                                        {{ ((d.duplicate_score or 0) * 100)|round|int }}% Similarity Score
+                                    </span>
+                                    <form action="/admin/complaint/{{ d.id }}/duplicate-review" method="POST" class="duplicate-review-form" data-complaint-id="{{ d.id }}" data-review-url="/admin/complaint/{{ d.id }}/duplicate-review" onsubmit="return submitDuplicateReviewForm(event, this)" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="duplicate_of_id" value="{{ d.orig_id }}">
+                                        <button type="submit" name="action" value="confirm" onclick="this.form.dataset.pendingAction='confirm'" class="btn-ds btn-ds-sm" style="background:#d97706; color:#ffffff;">Confirm Duplicate &amp; Link</button>
+                                        <button type="submit" name="action" value="separate" onclick="this.form.dataset.pendingAction='separate'" class="btn-ds btn-ds-secondary btn-ds-sm">Keep Separate</button>
+                                    </form>
+                                </div>
+                                <div class="dup-compare-grid">
+                                    <div style="background:var(--surface-subtle); border:1px solid var(--border-light); border-radius:9px; padding:0.75rem;">
+                                        <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.25rem;">Original Ticket</div>
+                                        <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.25rem; flex-wrap:wrap;">
+                                            <span class="tracking-code">{{ d.orig_tracking_id }}</span>
+                                            <span class="category-tag">{{ d.orig_category }}</span>
+                                            <span style="font-size:0.72rem; font-weight:700; color:var(--info);">{{ d.orig_status }}</span>
+                                        </div>
+                                        <div style="font-weight:700; font-size:0.86rem; color:var(--text-heading);">{{ d.orig_title }}</div>
+                                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.15rem;">{{ d.orig_location }} &bull; {{ d.orig_submitted_at }}</div>
+                                        <div style="font-size:0.79rem; color:var(--text-body); margin-top:0.35rem;">{{ d.orig_description }}</div>
+                                    </div>
+                                    <div style="background:var(--warning-bg); border:1px solid var(--warning-border); border-radius:9px; padding:0.75rem;">
+                                        <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--warning); margin-bottom:0.25rem;">Suspected Duplicate</div>
+                                        <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.25rem; flex-wrap:wrap;">
+                                            <span class="tracking-code">{{ d.tracking_id }}</span>
+                                            <span class="category-tag">{{ d.issue_category }}</span>
+                                            <span style="font-size:0.72rem; font-weight:700; color:var(--info);">{{ d.status }}</span>
+                                        </div>
+                                        <div style="font-weight:700; font-size:0.86rem; color:var(--text-heading);">{{ d.issue_title }}</div>
+                                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.15rem;">{{ d.campus_location }} &bull; {{ d.submitted_at }}</div>
+                                        <div style="font-size:0.79rem; color:var(--text-body); margin-top:0.35rem;">{{ d.issue_description }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div id="pendingDupEmptyState" style="text-align:center; padding:0.9rem; color:var(--text-muted); font-size:0.85rem;">
+                                No unreviewed potential duplicate complaints currently flagged.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="linkedDuplicatesSection" style="{% if not linked_duplicates %}display:none;{% endif %} margin-top:0.4rem; padding-top:0.8rem; border-top:1px solid var(--border-light);">
+                        <div id="linkedDuplicatesHeader" style="font-size:0.76rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.45rem;">
+                            Confirmed Linked Duplicates ({{ linked_duplicates|length if linked_duplicates else 0 }})
+                        </div>
+                        <div id="linkedDuplicatesList" style="display:flex; flex-direction:column; gap:0.45rem;">
+                            {% if linked_duplicates %}
+                                {% for ld in linked_duplicates %}
+                                <div id="linkedDupRow-{{ ld.id }}" data-linked-id="{{ ld.id }}" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; font-size:0.8rem; background:var(--surface-subtle); border:1px solid var(--border-light); border-radius:8px; padding:0.5rem 0.75rem;">
+                                    <div>
+                                        <span class="tracking-code">{{ ld.tracking_id }}</span>
+                                        <strong>({{ ld.issue_title }})</strong>
+                                        &rarr; linked as duplicate of
+                                        <span class="tracking-code">{{ ld.orig_tracking_id }}</span>
+                                        <span style="color:var(--text-muted);">({{ ((ld.duplicate_score or 0) * 100)|round|int }}% match)</span>
+                                    </div>
+                                    <form action="/admin/complaint/{{ ld.id }}/duplicate-review" method="POST" class="duplicate-review-form" data-complaint-id="{{ ld.id }}" data-review-url="/admin/complaint/{{ ld.id }}/duplicate-review" data-confirm-prompt="Unlink this duplicate complaint record?" onsubmit="return submitDuplicateReviewForm(event, this)" style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" name="action" value="separate" onclick="this.form.dataset.pendingAction='separate'" class="btn-ds btn-ds-secondary btn-ds-sm">Unlink / Keep Separate</button>
+                                    </form>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 7: Filter Toolbar & Complaints Table -->
+            <section class="toolbar-card">
+                <form action="/admin/dashboard" method="GET" class="toolbar-form">
+                    <div class="search-field-box">
+                        <span class="search-icon-inside" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </span>
+                        <input type="text" name="search" class="search-input-field" placeholder="Filter by Tracking ID, Title, or Student Name..." value="{{ search_query }}">
+                    </div>
+
+                    <select name="status" class="select-filter-item">
+                        <option id="filterStatusAll" value="All" {% if status_filter == 'All' %}selected{% endif %}>All Statuses ({{ stats.total }})</option>
+                        <option id="filterStatusPending" value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending ({{ stats.pending }})</option>
+                        <option id="filterStatusInProgress" value="In Progress" {% if status_filter == 'In Progress' %}selected{% endif %}>In Progress ({{ stats.in_progress }})</option>
+                        <option id="filterStatusResolved" value="Resolved" {% if status_filter == 'Resolved' %}selected{% endif %}>Resolved ({{ stats.resolved }})</option>
+                    </select>
+
+                    <select name="priority" class="select-filter-item">
+                        <option value="All" {% if not priority_filter or priority_filter == 'All' %}selected{% endif %}>All Priorities</option>
+                        <option id="filterPrioCritical" value="Critical" {% if priority_filter == 'Critical' %}selected{% endif %}>Critical ({{ stats.critical or 0 }})</option>
+                        <option id="filterPrioHigh" value="High" {% if priority_filter == 'High' %}selected{% endif %}>High ({{ stats.high or 0 }})</option>
+                        <option id="filterPrioMedium" value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Medium ({{ stats.medium or 0 }})</option>
+                        <option id="filterPrioLow" value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Low ({{ stats.low or 0 }})</option>
+                    </select>
+
+                    <select name="category" class="select-filter-item">
+                        <option value="All" {% if category_filter == 'All' %}selected{% endif %}>All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <button type="submit" class="btn-filter-submit">Apply Filter</button>
+
+                    {% if search_query or (status_filter and status_filter != 'All') or (category_filter and category_filter != 'All') or (priority_filter and priority_filter != 'All') %}
+                    <a href="/admin/dashboard" class="btn-reset-filters">Reset</a>
+                    {% endif %}
+                </form>
+            </section>
+
+            <section id="complaintsTableSection" class="table-container-card">
+                <div class="table-top-bar">
+                    <div class="table-title">
+                        <span>Maintenance Tickets</span>
+                        <span class="record-counter">{{ complaints|length }} record{% if complaints|length != 1 %}s{% endif %}</span>
+                    </div>
+                    <div style="font-size: 0.77rem; font-weight: 700; color: var(--danger);">
+                        Sorted: Critical &rarr; High &rarr; Medium &rarr; Low
+                    </div>
+                </div>
+                <div id="tableStatusFeedback" style="display:none; margin:0.65rem 1.25rem 0; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; font-weight:600;"></div>
+
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>Tracking ID</th>
+                                <th>Priority</th>
+                                <th>Issue &amp; Location</th>
+                                <th>Student</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th>Status (Quick Update)</th>
+                                <th>Staff Remarks</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if complaints %}
+                                {% for c in complaints %}
+                                <tr data-complaint-id="{{ c.id }}" data-tracking-id="{{ c.tracking_id }}" {% if c.priority == 'Critical' %}style="background-color: #fef2f2; border-left: 4px solid #ef4444;"{% elif c.priority == 'High' %}style="border-left: 3px solid #f97316;"{% endif %}>
+                                    <td>
+                                        <span class="tracking-code">{{ c.tracking_id }}</span>
+                                        {% if c.is_duplicate and c.duplicate_of_tracking_id %}
+                                        <div style="font-size:0.66rem; font-weight:800; color:var(--warning); margin-top:0.2rem;">Dup of {{ c.duplicate_of_tracking_id }}</div>
+                                        {% elif c.duplicate_review_status == 'Potential Duplicate' %}
+                                        <div style="font-size:0.66rem; font-weight:700; color:var(--warning); margin-top:0.2rem;">Possible Dup ({{ ((c.duplicate_score or 0) * 100)|round|int }}%)</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="priority-badge {{ (c.priority or 'Medium')|lower }}">{{ c.priority or 'Medium' }}</span>
+                                        {% if c.ai_review_status == 'Needs Admin Review' %}
+                                        <div style="font-size:0.68rem; font-weight:700; color:var(--warning); margin-top:0.2rem;" title="{{ c.priority_reason or '' }}">Needs Admin Review</div>
+                                        {% elif c.priority_source == 'Safety Rule' %}
+                                        <div style="font-size:0.68rem; font-weight:700; color:var(--danger); margin-top:0.2rem;" title="{{ c.priority_reason or '' }}">Safety Rule</div>
+                                        {% elif c.priority_source == 'Admin Override' %}
+                                        <div style="font-size:0.68rem; font-weight:700; color:var(--info); margin-top:0.2rem;" title="{{ c.priority_reason or '' }}">Admin Reviewed</div>
+                                        {% elif c.priority_source %}
+                                        <div style="font-size:0.68rem; font-weight:600; color:var(--text-body); margin-top:0.2rem;" title="{{ c.priority_reason or '' }}">{{ c.priority_source }}</div>
+                                        {% endif %}
+                                        {% if c.priority_reason %}
+                                        <div style="font-size:0.66rem; color:var(--text-muted); margin-top:0.1rem; max-width:160px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ c.priority_reason }}">{{ c.priority_reason }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="issue-title-text" title="{{ c.issue_title }}">{{ c.issue_title }}</div>
+                                        <div class="location-meta" title="{{ c.campus_location }}">{{ c.campus_location }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="student-cell-name">{{ c.student_name }}</div>
+                                        <div class="student-cell-email" title="{{ c.student_email }}">{{ c.student_email }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="category-tag">{{ c.issue_category }}</span>
+                                        {% if c.predicted_category %}
+                                            {% if c.predicted_category == 'Needs Admin Review' or c.ai_review_status == 'Needs Admin Review' %}
+                                            <div style="font-size:0.68rem; color:var(--warning); font-weight:700; margin-top:0.15rem;" title="{{ c.ai_classification_reason or '' }}">AI Rec: {{ c.predicted_category }} ({{ c.ai_review_status or 'Needs Admin Review' }})</div>
+                                            {% else %}
+                                            <div style="font-size:0.68rem; color:var(--info); margin-top:0.15rem;" title="{{ c.ai_classification_reason or '' }}">AI Rec: {{ c.predicted_category }} &bull; {{ c.ai_review_status or 'Auto-Classified' }}</div>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="date-display">{{ c.submitted_at }}</span></td>
+                                    <td>
+                                        <form action="/admin/complaint/{{ c.id }}/update" method="POST" class="inline-status-form" data-complaint-id="{{ c.id }}" onsubmit="return submitInlineStatusForm(event, this)">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="admin_remarks" value="{{ c.admin_remarks or '' }}">
+                                            <select name="status" class="status-select-btn {{ c.status|lower|replace(' ', '-') }}" data-prev-status="{{ c.status }}" onchange="return submitInlineStatusSelect(this)" title="Change status immediately">
+                                                <option value="Pending" {% if c.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                                <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                                <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                                            </select>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        {% if c.staff_name %}
+                                            <div style="font-size:0.74rem; font-weight:700; color:var(--primary-dark); margin-bottom:0.18rem;">
+                                                {{ c.staff_name }}
+                                                {% if c.work_accepted %}<span style="color:var(--success);">(Accepted)</span>{% endif %}
+                                            </div>
+                                        {% else %}
+                                            <div style="font-size:0.72rem; font-weight:700; color:var(--warning); margin-bottom:0.18rem;">Unassigned</div>
+                                        {% endif %}
+                                        {% if c.inspection_status == 'Pending Inspection' %}
+                                            <div style="font-size:0.68rem; font-weight:800; color:var(--purple); margin-bottom:0.18rem;">Pending Inspection</div>
+                                        {% elif c.inspection_status == 'Rework Requested' %}
+                                            <div style="font-size:0.68rem; font-weight:800; color:var(--danger); margin-bottom:0.18rem;">Rework Requested{% if c.rework_count %} (#{{ c.rework_count }}){% endif %}</div>
+                                        {% elif c.inspection_status == 'Approved' %}
+                                            <div style="font-size:0.68rem; font-weight:700; color:var(--success); margin-bottom:0.18rem;">Approved</div>
+                                        {% endif %}
+                                        {% if c.admin_remarks %}
+                                            <div class="remarks-snippet" title="{{ c.admin_remarks }}">{{ c.admin_remarks }}</div>
+                                        {% else %}
+                                            <span class="remarks-snippet none">No remarks</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <button
+                                            type="button"
+                                            class="btn-table-manage"
+                                            onclick="openAdminModal(this, event); return false;"
+                                            data-id="{{ c.id }}"
+                                            data-tracking="{{ c.tracking_id }}"
+                                            data-title="{{ c.issue_title }}"
+                                            data-category="{{ c.issue_category }}"
+                                            data-predicted-category="{{ c.predicted_category or '' }}"
+                                            data-ai-confidence="{{ ((c.ai_confidence or 0) * 100)|round|int }}"
+                                            data-ai-reason="{{ c.ai_classification_reason or '' }}"
+                                            data-location="{{ c.campus_location }}"
+                                            data-student="{{ c.student_name }}"
+                                            data-email="{{ c.student_email }}"
+                                            data-priority="{{ c.priority or 'Medium' }}"
+                                            data-priority-source="{{ c.priority_source or 'Priority Classifier' }}"
+                                            data-priority-reason="{{ c.priority_reason or '' }}"
+                                            data-review-status="{{ c.ai_review_status or 'Auto-Classified' }}"
+                                            data-staff-id="{{ c.assigned_staff_id or '' }}"
+                                            data-staff-name="{{ c.staff_name or '' }}"
+                                            data-work-accepted="{{ c.work_accepted or 0 }}"
+                                            data-accepted-at="{{ c.accepted_at or '' }}"
+                                            data-accepted-by="{{ c.accepted_by_staff_name or '' }}"
+                                            data-completion-photo="{{ c.completion_photo_filename or '' }}"
+                                            data-completion-remarks="{{ c.completion_remarks or '' }}"
+                                            data-inspection-status="{{ c.inspection_status or 'Not Submitted' }}"
+                                            data-inspection-remarks="{{ c.inspection_remarks or '' }}"
+                                            data-inspected-by="{{ c.inspected_by or '' }}"
+                                            data-inspected-at="{{ c.inspected_at or '' }}"
+                                            data-rework-count="{{ c.rework_count or 0 }}"
+                                            data-date="{{ c.submitted_at }}"
+                                            data-status="{{ c.status }}"
+                                            data-desc="{{ c.issue_description }}"
+                                            data-photo="{{ c.photo_filename or '' }}"
+                                            data-remarks="{{ c.admin_remarks or '' }}"
+                                            data-expense-total="{{ '%.2f'|format(c.expense_total or 0) }}"
+                                            data-approved-expense="{{ '%.2f'|format(c.approved_expense_total or 0) }}"
+                                            data-expense-count="{{ c.expense_count or 0 }}"
+                                        >
+                                            Manage
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="9">
+                                        <div style="text-align:center; padding:2.25rem 1rem;">
+                                            <h3 style="font-size: 1rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.25rem;">No matching complaints found</h3>
+                                            <p style="color: var(--text-muted); font-size: 0.84rem;">Try modifying your search keywords or resetting status filters.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="adminModal" class="modal-backdrop-layer">
+        <div class="modal-dialog-panel" onclick="event.stopPropagation()">
+            <div class="modal-top-bar">
+                <div class="modal-heading-group">
+                    <span class="tracking-code" id="mTracking">AITM-000000</span>
+                    <span class="modal-dialog-title">Ticket Management Console</span>
+                </div>
+                <button type="button" class="btn-modal-close" id="btnModalCloseIcon" onclick="closeAdminModal()" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="modal-content-scroll">
+                <h2 id="mTitle" style="font-size: 1.18rem; font-weight: 800; margin-bottom: 0.8rem; color: var(--text-heading);">Issue Title</h2>
+
+                <div class="modal-meta-grid">
+                    <div>
+                        <div class="meta-caption">Student Name</div>
+                        <div class="meta-info" id="mStudent">-</div>
+                    </div>
+                    <div>
+                        <div class="meta-caption">Contact Email</div>
+                        <div class="meta-info" id="mEmail">-</div>
+                    </div>
+                    <div>
+                        <div class="meta-caption">Category</div>
+                        <div class="meta-info" id="mCategory">-</div>
+                    </div>
+                    <div>
+                        <div class="meta-caption">Priority Level</div>
+                        <div class="meta-info" id="mPriority">-</div>
+                    </div>
+                    <div>
+                        <div class="meta-caption">Priority Source / Review</div>
+                        <div class="meta-info" id="mPrioritySource">-</div>
+                    </div>
+                    <div>
+                        <div class="meta-caption">Campus Location</div>
+                        <div class="meta-info" id="mLocation">-</div>
+                    </div>
+                    <div>
+                        <div class="meta-caption">Submitted Date</div>
+                        <div class="meta-info" id="mDate">-</div>
+                    </div>
+                    <div>
+                        <div class="meta-caption">Current Status</div>
+                        <div class="meta-info" id="mStatusText">-</div>
+                    </div>
+                </div>
+
+                <div class="section-label">Student Issue Description</div>
+                <div class="text-desc-block" id="mDesc">Description text</div>
+
+                <div id="mStaffAcceptanceBox" style="display:none; background:var(--success-bg); border:1px solid var(--success-border); border-radius:10px; padding:0.7rem 0.9rem; margin-bottom:0.9rem; font-size:0.82rem; color:var(--success);">
+                    <strong>Work Order Execution:</strong> <span id="mStaffAcceptanceText"></span>
+                </div>
+
+                <div id="mExpenseBox" style="display:none; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; background:var(--info-bg); border:1px solid var(--info-border); border-radius:10px; padding:0.7rem 0.9rem; margin-bottom:0.9rem; font-size:0.82rem; color:var(--primary-dark);">
+                    <div><strong>Repair Expenses:</strong> <span id="mExpenseText">0 claim(s)</span></div>
+                    <a id="mExpenseLink" href="/admin/expenses" class="btn-ds btn-ds-secondary btn-ds-sm">Review Expenses &nearr;</a>
+                </div>
+
+                <div class="photo-block">
+                    <div class="section-label">Attached Photo Evidence</div>
+                    <div id="mPhotoContainer">
+                        <span style="color: var(--text-muted); font-size: 0.83rem; font-style: italic;">No photo was attached.</span>
+                    </div>
+                </div>
+
+                <form id="adminUpdateForm" method="POST" action="/admin/update-status" onsubmit="return submitAdminUpdateForm(event)">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="complaint_id" id="mComplaintId" value="">
+                    <input type="hidden" id="mOriginalPriority" value="">
+
+                    <div id="mFormFeedback" style="display:none; padding:0.72rem 0.95rem; border-radius:9px; font-size:0.84rem; font-weight:700; margin-bottom:0.85rem;"></div>
+
+                    <div class="modal-form-box">
+                        <div class="modal-form-title">Update Status, Category, Staff, Priority &amp; Remarks</div>
+                        <div id="mAiCategoryInsight" style="display:none; background:#ffffff; border:1px solid var(--primary-border); border-radius:8px; padding:0.58rem 0.75rem; font-size:0.78rem; color:var(--primary-dark); margin-bottom:0.75rem;"></div>
+
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.72rem;">
+                            <div class="form-row">
+                                <label class="form-row-label" for="updateStatus">Update Status</label>
+                                <select id="updateStatus" name="status" class="modal-select-input" required>
+                                    <option value="Pending">Pending (Under Initial Review)</option>
+                                    <option value="In Progress">In Progress (Technician Assigned)</option>
+                                    <option value="Resolved">Resolved (Repairs Finished &amp; Verified)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-row">
+                                <label class="form-row-label" for="updatePriority">Review / Override Priority</label>
+                                <select id="updatePriority" name="priority" class="modal-select-input" onchange="togglePriorityReasonRequired()">
+                                    <option value="Critical">🚨 Critical</option>
+                                    <option value="High">High</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                            </div>
+
+                            <div class="form-row">
+                                <label class="form-row-label" for="updateCategory">Issue Category</label>
+                                <select id="updateCategory" name="category" class="modal-select-input">
+                                    {% for cat in categories %}
+                                    <option value="{{ cat }}">{{ cat }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-row">
+                                <label class="form-row-label" for="updateStaffId">Assign Staff</label>
+                                <select id="updateStaffId" name="assigned_staff_id" class="modal-select-input">
+                                    <option value="">Unassigned (Triage Queue)</option>
+                                    {% for st in staff_list %}
+                                    <option value="{{ st.id }}">{{ st.name }} ({{ st.department_name }}) - {{ st.availability }} | {{ st.active_tickets }} active</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row" id="priorityReasonRow" style="display:none; background:var(--warning-bg); border:1px solid var(--warning-border); border-radius:8px; padding:0.65rem; margin-bottom:0.75rem;">
+                            <label class="form-row-label" for="priorityReason" style="color:var(--warning);">Reason for Priority Change <span style="color:var(--danger);">*</span></label>
+                            <textarea id="priorityReason" name="priority_reason" class="modal-textarea-input" style="min-height:58px;" placeholder="Required: explain why the AI/safety priority is being overridden..."></textarea>
+                        </div>
+
+                        <div class="form-row" style="margin-bottom: 0;">
+                            <label class="form-row-label" for="updateRemarks">Technician / Repair Remarks</label>
+                            <textarea id="updateRemarks" name="admin_remarks" class="modal-textarea-input" placeholder="Add maintenance details, assigned technician name, estimated repair completion, or parts required..."></textarea>
+                        </div>
+                    </div>
+
+                    <div id="mPriorityHistoryWrap" style="display:none; margin-top:0.8rem; background:var(--surface-subtle); border:1px solid var(--border-light); border-radius:10px; padding:0.75rem;">
+                        <div class="section-label" style="margin-bottom:0.35rem;">Priority Audit History</div>
+                        <div id="mPriorityHistoryList" style="font-size:0.77rem; color:var(--text-body); display:flex; flex-direction:column; gap:0.35rem;"></div>
+                    </div>
+
+                    <div class="modal-bottom-actions">
+                        <button type="button" class="btn-modal-cancel" id="btnModalCancel" onclick="closeAdminModal()">Cancel</button>
+                        <button type="submit" class="btn-modal-save" id="btnModalSave">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var bar = document.getElementById('resolutionBar');
+            if (bar) {
+                var targetPct = parseFloat(bar.getAttribute('data-pct')) || 0;
+                setTimeout(function() { bar.style.width = targetPct + '%'; }, 150);
+            }
+        });
+
+        window.addEventListener('load', function() {
+            if (typeof Chart === 'undefined') return;
+            var categoryLabels, categoryData, statusPending, statusProgress, statusResolved;
+            try {
+                categoryLabels  = {{ categories|tojson }};
+                categoryData    = {{ category_counts|tojson }};
+                statusPending   = {{ status_counts.get('Pending', 0) }};
+                statusProgress  = {{ status_counts.get('In Progress', 0) }};
+                statusResolved  = {{ status_counts.get('Resolved', 0) }};
+            } catch (e) { return; }
+
+            var categoryCounts = categoryLabels.map(function(cat) { return categoryData[cat] || 0; });
+            var statusLabels = ['Pending', 'In Progress', 'Resolved'];
+            var statusValues = [statusPending, statusProgress, statusResolved];
+
+            var catCanvas = document.getElementById('categoryChart');
+            if (catCanvas) {
+                var totalForCat = categoryCounts.reduce(function(a,b){return a+b;},0);
+                if (totalForCat === 0) {
+                    catCanvas.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:0.85rem;font-style:italic;">No complaint data yet</div>';
+                } else {
+                    new Chart(catCanvas.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: categoryLabels,
+                            datasets: [{
+                                label: 'Complaints',
+                                data: categoryCounts,
+                                backgroundColor: ['#1e40af', '#2563eb', '#0284c7', '#0d9488', '#16a34a', '#d97706', '#6d28d9', '#dc2626'],
+                                borderRadius: 5, maxBarThickness: 18
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    padding: 8,
+                                    callbacks: { label: function(ctx){ return ' ' + ctx.raw + ' complaint' + (ctx.raw!==1?'s':''); } }
+                                }
+                            },
+                            scales: {
+                                x: { beginAtZero:true, grid:{color:'#f1f5f9'}, ticks:{font:{family:'Plus Jakarta Sans',size:10}} },
+                                y: { grid:{display:false}, ticks:{autoSkip:false,font:{family:'Plus Jakarta Sans',size:10,weight:'600'}} }
+                            }
+                        }
+                    });
+                }
+            }
+
+            var statusCanvas = document.getElementById('statusChart');
+            if (statusCanvas) {
+                var totalForStatus = statusValues.reduce(function(a,b){return a+b;},0);
+                if (totalForStatus === 0) {
+                    statusCanvas.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:0.85rem;font-style:italic;">No complaint data yet</div>';
+                } else {
+                    window.fmcStatusChart = new Chart(statusCanvas.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: statusLabels,
+                            datasets: [{ data: statusValues, backgroundColor:['#f59e0b','#2563eb','#10b981'], borderWidth:2, borderColor:'#ffffff' }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position:'right', labels:{boxWidth:12,padding:10,font:{family:'Plus Jakarta Sans',size:11,weight:'600'}} },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(ctx) {
+                                            var total = ctx.dataset.data.reduce(function(a,b){return a+b;},0);
+                                            var pct = total>0 ? Math.round(ctx.raw/total*100) : 0;
+                                            return ' ' + ctx.label + ': ' + ctx.raw + ' (' + pct + '%)';
+                                        }
+                                    }
+                                }
+                            },
+                            cutout: '72%'
+                        }
+                    });
+                }
+            }
+
+            function showTableStatusFeedback(message, isError) {
+                var box = document.getElementById('tableStatusFeedback');
+                if (!box || !message) return;
+                box.style.display = 'block';
+                box.style.background = isError ? '#fef2f2' : '#f0fdf4';
+                box.style.color = isError ? '#991b1b' : '#166534';
+                box.style.border = isError ? '1px solid #fecaca' : '1px solid #bbf7d0';
+                box.textContent = message;
+            }
+
+            function buildUrgentItemCard(alert, borderHex, badgeCls, badgeText, reasonColor, defaultReason) {
+                var card = document.createElement('div');
+                card.className = 'urgent-item-card';
+                card.setAttribute('data-complaint-id', alert.id);
+                card.setAttribute('data-tracking-id', alert.tracking_id || '');
+                card.style.borderLeft = '4px solid ' + borderHex;
+
+                var leftWrap = document.createElement('div');
+                var topRow = document.createElement('div');
+                topRow.style.cssText = 'display:flex; align-items:center; gap:0.45rem; margin-bottom:0.25rem; flex-wrap:wrap;';
+
+                var codeSpan = document.createElement('span');
+                codeSpan.className = 'tracking-code';
+                codeSpan.textContent = alert.tracking_id || '';
+                topRow.appendChild(codeSpan);
+
+                var badgeSpan = document.createElement('span');
+                badgeSpan.className = 'priority-badge ' + badgeCls;
+                badgeSpan.textContent = badgeText;
+                topRow.appendChild(badgeSpan);
+
+                var locSpan = document.createElement('span');
+                locSpan.style.cssText = 'font-size:0.76rem; color:var(--text-muted);';
+                locSpan.textContent = alert.campus_location || '';
+                topRow.appendChild(locSpan);
+                leftWrap.appendChild(topRow);
+
+                var titleDiv = document.createElement('div');
+                titleDiv.style.cssText = 'font-weight:700; font-size:0.88rem; color:var(--text-heading);';
+                titleDiv.textContent = alert.issue_title || '';
+                leftWrap.appendChild(titleDiv);
+
+                var reasonDiv = document.createElement('div');
+                reasonDiv.style.cssText = 'font-size:0.74rem; color:' + reasonColor + '; margin-top:0.14rem;';
+                reasonDiv.textContent = alert.priority_reason || defaultReason;
+                leftWrap.appendChild(reasonDiv);
+
+                var metaDiv = document.createElement('div');
+                metaDiv.style.cssText = 'font-size:0.73rem; color:var(--text-muted); margin-top:0.14rem;';
+                metaDiv.textContent = 'Dept: ' + (alert.department_name || alert.suggested_department || 'Facilities') + ' • ' + (alert.submitted_at || '');
+                leftWrap.appendChild(metaDiv);
+
+                var linkEl = document.createElement('a');
+                linkEl.href = '#complaintsTableSection';
+                linkEl.className = 'btn-view-ticket';
+                linkEl.textContent = 'View Ticket ↓';
+                linkEl.onclick = function() { closeUrgentAlertModal(); };
+
+                card.appendChild(leftWrap);
+                card.appendChild(linkEl);
+                return card;
+            }
+
+            window.applyAdminLiveState = function(data, feedbackMsg, isError, fromPoll) {
+                if (!data) return;
+                if (feedbackMsg) showTableStatusFeedback(feedbackMsg, !!isError);
+
+                if (data.complaint && data.complaint.id) {
+                    var c = data.complaint;
+                    var row = document.querySelector('tr[data-complaint-id="' + c.id + '"]');
+                    if (row) {
+                        var sel = row.querySelector('.inline-status-form select[name="status"]');
+                        if (sel && c.status) {
+                            sel.value = c.status;
+                            sel.dataset.prevStatus = c.status;
+                            sel.className = 'status-select-btn ' + c.status.toLowerCase().replace(/\s+/g, '-');
+                        }
+                        var hidRemarks = row.querySelector('.inline-status-form input[name="admin_remarks"]');
+                        if (hidRemarks) hidRemarks.value = c.admin_remarks || '';
+                        var remEl = row.querySelector('.remarks-snippet');
+                        if (remEl) {
+                            if (c.admin_remarks) {
+                                remEl.classList.remove('none');
+                                remEl.textContent = c.admin_remarks;
+                                remEl.title = c.admin_remarks;
+                            } else {
+                                remEl.classList.add('none');
+                                remEl.textContent = 'No remarks';
+                                remEl.removeAttribute('title');
+                            }
+                        }
+                        var manageBtn = row.querySelector('.btn-table-manage');
+                        if (manageBtn) {
+                            if (c.status) manageBtn.setAttribute('data-status', c.status);
+                            manageBtn.setAttribute('data-remarks', c.admin_remarks || '');
+                            if (c.priority) manageBtn.setAttribute('data-priority', c.priority);
+                            if (c.issue_category) manageBtn.setAttribute('data-category', c.issue_category);
+                            manageBtn.setAttribute('data-staff-id', c.assigned_staff_id || '');
+                            manageBtn.setAttribute('data-staff-name', c.staff_name || '');
+                        }
+                        if (c.priority) {
+                            var badge = row.querySelector('.priority-badge');
+                            if (badge) {
+                                badge.className = 'priority-badge ' + c.priority.toLowerCase();
+                                badge.textContent = c.priority;
+                            }
+                            if (c.priority === 'Critical') {
+                                row.style.backgroundColor = '#fef2f2';
+                                row.style.borderLeft = '4px solid #ef4444';
+                            } else if (c.priority === 'High') {
+                                row.style.backgroundColor = '';
+                                row.style.borderLeft = '3px solid #f97316';
+                            } else {
+                                row.style.backgroundColor = '';
+                                row.style.borderLeft = '';
+                            }
+                        }
+                    }
+                }
+
+                if (data.stats) {
+                    var s = data.stats;
+                    var setTxt = function(id, val) {
+                        var el = document.getElementById(id);
+                        if (el) el.textContent = val;
+                    };
+                    setTxt('kpiTotalCount', s.total);
+                    setTxt('kpiPendingCount', s.pending);
+                    setTxt('kpiInProgressCount', s.in_progress);
+                    setTxt('kpiResolvedCount', s.resolved);
+                    setTxt('prioCriticalCount', s.critical);
+                    setTxt('prioHighCount', s.high);
+                    setTxt('prioMediumCount', s.medium);
+                    setTxt('prioLowCount', s.low);
+                    var resStrong = function(sel, val) {
+                        var el = document.querySelector(sel);
+                        if (el) el.textContent = val;
+                    };
+                    resStrong('#resResolvedItem strong', s.resolved);
+                    resStrong('#resRemainingItem strong', s.remaining);
+                    resStrong('#resTotalItem strong', s.total);
+                    setTxt('resolutionPctDisplay', s.resolution_pct + '%');
+                    var bar = document.getElementById('resolutionBar');
+                    if (bar) {
+                        bar.dataset.pct = s.resolution_pct;
+                        bar.style.width = s.resolution_pct + '%';
+                    }
+                    setTxt('filterStatusAll', 'All Statuses (' + s.total + ')');
+                    setTxt('filterStatusPending', 'Pending (' + s.pending + ')');
+                    setTxt('filterStatusInProgress', 'In Progress (' + s.in_progress + ')');
+                    setTxt('filterStatusResolved', 'Resolved (' + s.resolved + ')');
+                    setTxt('filterPrioCritical', 'Critical (' + s.critical + ')');
+                    setTxt('filterPrioHigh', 'High (' + s.high + ')');
+                    setTxt('filterPrioMedium', 'Medium (' + s.medium + ')');
+                    setTxt('filterPrioLow', 'Low (' + s.low + ')');
+
+                    if (window.fmcStatusChart) {
+                        window.fmcStatusChart.data.datasets[0].data = [s.pending, s.in_progress, s.resolved];
+                        window.fmcStatusChart.update();
+                    }
+                }
+
+                var critAlerts = data.critical_alerts;
+                var highAlerts = data.high_alerts;
+                if (!critAlerts && data.alerts) {
+                    critAlerts = data.alerts.filter(function(a) { return a.priority === 'Critical'; });
+                    highAlerts = data.alerts.filter(function(a) { return a.priority === 'High'; });
+                }
+                if (critAlerts && highAlerts) {
+                    var totalUrgent = critAlerts.length + highAlerts.length;
+                    var bellCount = document.getElementById('urgentBellCount');
+                    var bellBtn = document.getElementById('urgentBellBtn');
+                    if (bellCount) {
+                        bellCount.textContent = totalUrgent;
+                        bellCount.style.background = totalUrgent > 0 ? '#dc2626' : '#64748b';
+                    }
+                    if (bellBtn) {
+                        if (totalUrgent > 0) {
+                            bellBtn.style.borderColor = 'var(--danger-border)';
+                            bellBtn.style.background = 'var(--danger-bg)';
+                            bellBtn.style.color = 'var(--danger)';
+                        } else {
+                            bellBtn.style.borderColor = '';
+                            bellBtn.style.background = '';
+                            bellBtn.style.color = '';
+                        }
+                    }
+                    var banner = document.getElementById('urgentQueueBanner');
+                    var bannerSummary = document.getElementById('urgentBannerSummary');
+                    if (banner) banner.style.display = totalUrgent > 0 ? 'flex' : 'none';
+                    if (bannerSummary) {
+                        bannerSummary.textContent = critAlerts.length + ' Critical safety alert(s) and ' + highAlerts.length + ' High-priority complaint(s) require attention.';
+                    }
+
+                    var uModal = document.getElementById('urgentAlertModal');
+                    if (uModal) {
+                        var modalHeading = document.getElementById('urgentModalHeading');
+                        if (modalHeading) {
+                            modalHeading.textContent = 'ATTENTION REQUIRED: ' + critAlerts.length + ' Critical & ' + highAlerts.length + ' High Issue' + (totalUrgent !== 1 ? 's' : '');
+                        }
+                        var critSec = document.getElementById('urgentCriticalSection');
+                        var critHead = document.getElementById('urgentCriticalHeading');
+                        var critListEl = document.getElementById('urgentCriticalList');
+                        if (critSec && critListEl) {
+                            critSec.style.display = critAlerts.length > 0 ? 'block' : 'none';
+                            if (critHead) critHead.textContent = 'Critical Safety Alerts (' + critAlerts.length + ') \u2014 Immediate Escalation';
+                            critListEl.innerHTML = '';
+                            critAlerts.forEach(function(a) {
+                                critListEl.appendChild(buildUrgentItemCard(a, '#dc2626', 'critical', 'Critical', '#991b1b', 'Critical safety rule or immediate danger detected'));
+                            });
+                        }
+                        var highSec = document.getElementById('urgentHighSection');
+                        var highHead = document.getElementById('urgentHighHeading');
+                        var highListEl = document.getElementById('urgentHighList');
+                        if (highSec && highListEl) {
+                            highSec.style.display = highAlerts.length > 0 ? 'block' : 'none';
+                            if (highHead) highHead.textContent = 'High-Priority Warnings (' + highAlerts.length + ') \u2014 Urgent Attention';
+                            highListEl.innerHTML = '';
+                            highAlerts.forEach(function(a) {
+                                highListEl.appendChild(buildUrgentItemCard(a, '#ea580c', 'high', 'High', '#9a3412', 'High urgency facility issue'));
+                            });
+                        }
+
+                        var activeIds = critAlerts.concat(highAlerts).map(function(a) { return String(a.tracking_id || '').trim(); }).filter(Boolean);
+                        var dismissedRaw = sessionStorage.getItem('dismissedUrgentIds') || localStorage.getItem('dismissedUrgentIds');
+                        var seenRaw = sessionStorage.getItem('seenUrgentPopupIds');
+                        var dismissedIds = dismissedRaw ? JSON.parse(dismissedRaw) : [];
+                        var seenIds = seenRaw ? JSON.parse(seenRaw) : [];
+
+                        if (totalUrgent === 0) {
+                            uModal.style.display = 'none';
+                        } else if (fromPoll) {
+                            var hasBrandNew = activeIds.some(function(tid) {
+                                return dismissedIds.indexOf(tid) === -1 && seenIds.indexOf(tid) === -1;
+                            });
+                            if (hasBrandNew) {
+                                uModal.style.display = 'flex';
+                                playAlertChime();
+                            }
+                        }
+                        // Sync seenUrgentPopupIds so already-known unresolved alerts never re-pop after resolving another ticket
+                        var prunedDismissed = dismissedIds.filter(function(tid) { return activeIds.indexOf(tid) !== -1; });
+                        var syncedSeen = seenIds.filter(function(tid) { return activeIds.indexOf(tid) !== -1; });
+                        activeIds.forEach(function(tid) {
+                            if (syncedSeen.indexOf(tid) === -1 && (!fromPoll || uModal.style.display === 'flex')) {
+                                syncedSeen.push(tid);
+                            }
+                        });
+                        sessionStorage.setItem('dismissedUrgentIds', JSON.stringify(prunedDismissed));
+                        try { localStorage.setItem('dismissedUrgentIds', JSON.stringify(prunedDismissed)); } catch (e) {}
+                        sessionStorage.setItem('seenUrgentPopupIds', JSON.stringify(syncedSeen));
+                    }
+                }
+            };
+
+            window.submitInlineStatusSelect = function(selectEl) {
+                if (!selectEl || !selectEl.form) return false;
+                return window.submitInlineStatusForm(null, selectEl.form);
+            };
+
+            window.submitInlineStatusForm = function(e, formEl) {
+                if (e) e.preventDefault();
+                if (!formEl) return false;
+                if (formEl.dataset.submitting === '1') return false;
+
+                var selectEl = formEl.querySelector('select[name="status"]');
+                var prevStatus = selectEl ? (selectEl.dataset.prevStatus || selectEl.value) : '';
+                var nextStatus = selectEl ? selectEl.value : '';
+                // Build FormData BEFORE disabling selectEl (disabled controls are omitted from FormData)
+                var formData = new FormData(formEl);
+                if (nextStatus) formData.set('status', nextStatus);
+
+                formEl.dataset.submitting = '1';
+                if (selectEl) {
+                    selectEl.disabled = true;
+                    selectEl.className = 'status-select-btn ' + nextStatus.toLowerCase().replace(/\s+/g, '-');
+                }
+
+                var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                var csrfVal = csrfMeta ? csrfMeta.getAttribute('content') : '';
+                fetch(formEl.getAttribute('action'), {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrfVal }
+                })
+                .then(function(res) {
+                    return res.json().then(function(data) { return { ok: res.ok, data: data }; });
+                })
+                .then(function(result) {
+                    if (!result.ok || !result.data || !result.data.success) {
+                        if (selectEl && prevStatus) {
+                            selectEl.value = prevStatus;
+                            selectEl.className = 'status-select-btn ' + prevStatus.toLowerCase().replace(/\s+/g, '-');
+                        }
+                        showTableStatusFeedback((result.data && result.data.message) || 'Failed to update complaint status.', true);
+                        return;
+                    }
+                    if (selectEl) selectEl.dataset.prevStatus = nextStatus;
+                    window.applyAdminLiveState(result.data, result.data.message || 'Complaint status updated.', false, false);
+                })
+                .catch(function() {
+                    if (selectEl && prevStatus) {
+                        selectEl.value = prevStatus;
+                        selectEl.className = 'status-select-btn ' + prevStatus.toLowerCase().replace(/\s+/g, '-');
+                    }
+                    showTableStatusFeedback('Network or server error while updating status. Please retry.', true);
+                })
+                .finally(function() {
+                    formEl.dataset.submitting = '0';
+                    if (selectEl) selectEl.disabled = false;
+                });
+                return false;
+            };
+
+            var urgentModal = document.getElementById('urgentAlertModal');
+            if (urgentModal) {
+                var dismissedRaw = sessionStorage.getItem('dismissedUrgentIds') || localStorage.getItem('dismissedUrgentIds');
+                var seenRaw = sessionStorage.getItem('seenUrgentPopupIds');
+                var dismissedIds = dismissedRaw ? JSON.parse(dismissedRaw) : [];
+                var seenIds = seenRaw ? JSON.parse(seenRaw) : [];
+                var currentIds = Array.from(urgentModal.querySelectorAll('.tracking-code')).map(function(el) { return el.textContent.trim(); });
+                var hasNewAlert = currentIds.some(function(tid) {
+                    return dismissedIds.indexOf(tid) === -1 && seenIds.indexOf(tid) === -1;
+                });
+                if (hasNewAlert) {
+                    urgentModal.style.display = 'flex';
+                    playAlertChime();
+                    sessionStorage.setItem('seenUrgentPopupIds', JSON.stringify(currentIds));
+                } else {
+                    urgentModal.style.display = 'none';
+                }
+                var soundBtn = document.getElementById('soundToggleBtn');
+                if (soundBtn && soundMuted) soundBtn.textContent = 'Sound Muted';
+            }
+
+            // Poll for newly submitted Critical and High complaints every 15s (never reload while Manage modal is open)
+            setInterval(function() {
+                var adminModalEl = document.getElementById('adminModal');
+                if (adminModalEl && adminModalEl.classList.contains('active')) return;
+                fetch('/admin/api/urgent-alerts', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function(r) { return r.ok ? r.json() : null; })
+                    .then(function(data) {
+                        if (!data) return;
+                        window.applyAdminLiveState(data, null, false, true);
+                    })
+                    .catch(function() {});
+            }, 15000);
+        });
+    </script>
+</body>
+</html>

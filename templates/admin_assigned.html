@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Active Assigned Work Orders - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .progress-track {
+            width: 82px;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 0.4rem;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #10b981);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Active Assigned Work Orders</h1>
+                <p>Monitor allocated maintenance tickets, repair progress, technician assignments, and workload distribution.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/admin/unassigned" class="btn-secondary">Unassigned Queue (Triage) &nearr;</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-box">
+                    {% for category, msg in messages %}
+                    <div class="alert-item alert-{{ category }}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span>Assigned Work Orders ({{ complaints|length }})</span>
+                    </div>
+                </div>
+
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>Tracking ID</th>
+                                <th>Priority</th>
+                                <th>Issue &amp; Location</th>
+                                <th>Assigned Technician</th>
+                                <th>Department</th>
+                                <th>Status</th>
+                                <th>Work Progress</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if complaints %}
+                                {% for c in complaints %}
+                                <tr>
+                                    <td><span class="tracking-code">{{ c.tracking_id }}</span></td>
+                                    <td><span class="priority-badge {{ (c.priority or 'Medium')|lower }}">{{ c.priority or 'Medium' }}</span></td>
+                                    <td>
+                                        <div style="font-weight:700; color:var(--text-heading); max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                            {{ c.issue_title }}
+                                        </div>
+                                        <div style="font-size:0.74rem; color:var(--text-muted);">{{ c.campus_location }}</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight:700; color:var(--text-heading);">{{ c.staff_name or 'Staff Member' }}</div>
+                                        <div style="font-size:0.74rem; color:var(--text-muted);">{{ c.staff_email or '' }}</div>
+                                        {% if c.work_accepted %}
+                                        <div style="font-size:0.72rem; color:var(--success); font-weight:700; margin-top:0.15rem;">
+                                            Accepted{% if c.accepted_at %} ({{ c.accepted_at }}){% endif %}
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge-pill" style="background:var(--primary-soft); color:var(--primary-dark); border-color:var(--primary-border);">
+                                            {{ c.department_name or c.suggested_department or 'Facilities' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="status-badge {{ (c.status or 'Pending')|lower|replace(' ', '-') }}">{{ c.status }}</span>
+                                    </td>
+                                    <td style="white-space:nowrap;">
+                                        <div class="progress-track">
+                                            <div class="progress-bar-fill" style="width: {{ c.work_progress or 20 }}%;"></div>
+                                        </div>
+                                        <span style="font-size:0.75rem; font-weight:700; color:var(--text-heading);">{{ c.work_progress or 20 }}%</span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <form action="/admin/complaint/{{ c.id }}/unassign" method="POST" style="display:inline;" data-confirm="Unassign this ticket and return to triage queue?">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-ds btn-ds-danger btn-ds-sm" title="Move back to Unassigned Triage queue">
+                                                Unassign
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="8" style="padding: 2.5rem 1rem; text-align: center;">
+                                        <h3 style="font-size: 1rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.25rem;">No Work Orders Assigned Yet</h3>
+                                        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">Go to the Unassigned Queue to match or allocate tickets to staff members.</p>
+                                        <a href="/admin/unassigned" class="btn-primary">Go to Unassigned Queue</a>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

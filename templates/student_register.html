@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        body.auth-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.25rem;
+            background-color: var(--bg-page);
+            background-image: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.06) 0%, rgba(248, 250, 252, 0) 58%);
+        }
+        .register-shell { width: 100%; max-width: 480px; }
+        .register-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-top: 3px solid var(--primary);
+            border-radius: 16px;
+            padding: 1.85rem 1.85rem 1.5rem;
+            box-shadow: var(--shadow-md);
+        }
+        .brand-header { text-align: center; margin-bottom: 1.25rem; }
+        .brand-bar { display: inline-flex; align-items: center; gap: 0.45rem; margin-bottom: 0.65rem; }
+        .brand-name { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.025em; color: var(--text-heading); text-decoration: none; }
+        .brand-name span { color: var(--primary); }
+        .brand-tag {
+            font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+            color: var(--primary); background: var(--primary-soft); border: 1px solid var(--primary-border);
+            padding: 0.14rem 0.45rem; border-radius: 999px;
+        }
+        .portal-badge {
+            display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.05em; background: var(--primary-soft); color: var(--primary);
+            padding: 0.22rem 0.7rem; border-radius: 999px; border: 1px solid var(--primary-border); margin-bottom: 0.5rem;
+        }
+        .register-title { font-size: 1.42rem; font-weight: 800; color: var(--text-heading); letter-spacing: -0.025em; margin-bottom: 0.2rem; }
+        .register-subtitle { color: var(--text-muted); font-size: 0.85rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.95rem; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-heading); margin-bottom: 0.32rem; text-transform: none; letter-spacing: 0; }
+        .form-group input {
+            width: 100%; height: 42px; padding: 0 0.85rem;
+            border: 1px solid var(--border-strong); border-radius: 10px;
+            font-size: 0.88rem; font-family: inherit; color: var(--text-heading); background: var(--surface-subtle);
+            transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .form-group input:focus { outline: none; background: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        .btn-register {
+            width: 100%; height: 44px; background: var(--primary); color: #fff; border: none; border-radius: 10px;
+            font-family: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 14px -4px rgba(37, 99, 235, 0.28);
+            transition: background-color 0.16s ease, transform 0.16s ease;
+        }
+        .btn-register:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .footer-links {
+            margin-top: 1.1rem; padding-top: 0.95rem; border-top: 1px solid var(--border-subtle);
+            text-align: center; font-size: 0.83rem; color: var(--text-muted);
+            display: flex; flex-direction: column; gap: 0.45rem;
+        }
+        .footer-links a.link-primary { color: var(--primary); font-weight: 700; text-decoration: none; }
+        .footer-links a.link-primary:hover { text-decoration: underline; }
+        .footer-links a.link-muted { color: var(--text-muted); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; }
+        .footer-links a.link-muted:hover { color: var(--primary); }
+        @media (max-width: 540px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .register-card { padding: 1.45rem 1.2rem 1.25rem; }
+        }
+    </style>
+</head>
+<body class="auth-page">
+    <div class="register-shell">
+        <div class="register-card">
+            <div class="brand-header">
+                <div class="brand-bar">
+                    <a href="/" class="brand-name">FixMy<span>Campus</span></a>
+                    <span class="brand-tag">Smart Campus</span>
+                </div>
+                <div>
+                    <span class="portal-badge">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                        Student Self-Registration
+                    </span>
+                </div>
+                <h1 class="register-title">Create Student Account</h1>
+                <p class="register-subtitle">Register with your official College ID to submit and track campus issues</p>
+            </div>
+
+            {% if error %}
+            <div class="alert-item alert-error" style="margin-bottom:1rem;" role="alert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="/student/register">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="college_id">College ID *</label>
+                        <input type="text" id="college_id" name="college_id" value="{{ form_data.get('college_id', '') }}" placeholder="e.g. 2AB24CI007" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="department">Department *</label>
+                        <input type="text" id="department" name="department" value="{{ form_data.get('department', '') }}" placeholder="e.g. Computer Science" required>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" name="name" value="{{ form_data.get('name', '') }}" placeholder="Enter your full name" required>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="email">Student Email *</label>
+                        <input type="email" id="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="e.g. student@college.edu" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password *</label>
+                        <input type="password" id="password" name="password" placeholder="Min. 6 characters" minlength="6" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirm_password">Confirm Password *</label>
+                        <input type="password" id="confirm_password" name="confirm_password" placeholder="Re-enter password" minlength="6" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-register">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="8.5" cy="7" r="4"/>
+                        <line x1="20" y1="8" x2="20" y2="14"/>
+                        <line x1="23" y1="11" x2="17" y2="11"/>
+                    </svg>
+                    <span>Register Student Account</span>
+                </button>
+            </form>
+
+            <div class="footer-links">
+                <div>Already registered? <a href="/student/login" class="link-primary">Sign In to Student Portal &rarr;</a></div>
+                <div>
+                    <a href="/" class="link-muted">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                        </svg>
+                        <span>Return to Campus Homepage</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

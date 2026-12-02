@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Report an Issue - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .report-wrapper {
+            max-width: 780px;
+            width: 100%;
+            margin: 1.5rem auto 3rem;
+            padding: 0 1.25rem;
+            flex: 1;
+        }
+        .page-intro {
+            margin-bottom: 1.15rem;
+        }
+        .page-intro-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--primary-dark);
+            background: var(--primary-soft);
+            border: 1px solid var(--primary-border);
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+            margin-bottom: 0.45rem;
+        }
+        .page-intro h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-heading);
+            letter-spacing: -0.02em;
+            margin-bottom: 0.2rem;
+        }
+        .page-intro p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+        .report-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 1.75rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        .form-group label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-heading);
+        }
+        .required-star { color: var(--danger); }
+        .form-group input[type="text"],
+        .form-group input[type="email"],
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.58rem 0.82rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            color: var(--text-heading);
+            background: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="email"],
+        .form-group select {
+            height: 42px;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .file-upload-box {
+            border: 1.5px dashed var(--border-strong);
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            background: var(--surface-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+        .file-upload-box input[type="file"] {
+            font-size: 0.84rem;
+            color: var(--text-body);
+        }
+        .file-hint {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+        .ai-notice-box {
+            background: var(--primary-soft);
+            border: 1px solid var(--primary-border);
+            border-radius: 10px;
+            padding: 0.75rem 0.95rem;
+            font-size: 0.82rem;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            line-height: 1.45;
+        }
+        .ai-notice-box svg { flex-shrink: 0; margin-top: 2px; }
+        .alert-error-list {
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger);
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            margin-bottom: 1.15rem;
+            font-size: 0.84rem;
+        }
+        .alert-error-list h4 {
+            font-size: 0.88rem;
+            font-weight: 800;
+            margin-bottom: 0.35rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .alert-error-list ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.2rem; }
+        .duplicate-box {
+            background: var(--warning-bg);
+            border: 1.5px solid #f59e0b;
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+            margin-bottom: 1.2rem;
+            color: #78350f;
+        }
+        .btn-submit {
+            width: 100%;
+            height: 44px;
+            margin-top: 1.15rem;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+            text-decoration: none;
+            transition: background-color 0.15s ease, transform 0.15s ease;
+        }
+        .btn-submit:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+        .confirmation-box { text-align: center; }
+        .success-icon-badge {
+            width: 52px; height: 52px; border-radius: 50%;
+            background: var(--success-bg); border: 2px solid var(--success-border); color: var(--success);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; font-weight: 800; margin-bottom: 0.75rem;
+        }
+        .confirmation-title { font-size: 1.4rem; font-weight: 800; color: var(--text-heading); margin-bottom: 0.35rem; }
+        .confirmation-lead { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+        .ticket-summary {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 0.25rem 1rem;
+            text-align: left;
+            margin-bottom: 1.25rem;
+        }
+        .ticket-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.72rem 0;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 0.85rem;
+        }
+        .ticket-row:last-child { border-bottom: none; }
+        .ticket-label { font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+        .ticket-value { font-weight: 600; color: var(--text-heading); text-align: right; }
+        .confirmation-actions { display: flex; gap: 0.65rem; justify-content: center; flex-wrap: wrap; }
+        .page-footer {
+            border-top: 1px solid var(--border-light);
+            padding: 1.1rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            background: var(--surface);
+        }
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .report-card { padding: 1.25rem; }
+            .ticket-row { flex-direction: column; gap: 0.25rem; }
+            .ticket-value { text-align: left; }
+        }
+    </style>
+</head>
+<body style="min-height:100vh; display:flex; flex-direction:column;">
+
+    <header class="portal-navbar">
+        <div class="portal-nav-inner">
+            <a href="/" class="portal-brand">
+                <span class="portal-brand-text">FixMy<span>Campus</span></span>
+                <span class="portal-role-pill">Maintenance Portal</span>
+            </a>
+            <nav class="portal-nav-links">
+                <a href="/dashboard" class="portal-nav-link">Student Dashboard</a>
+                <a href="/report" class="portal-nav-link active">Report Issue</a>
+                <a href="/dashboard#myComplaints" class="portal-nav-link">My Complaints</a>
+                {% if session.get('student_logged_in') %}
+                <a href="/student/logout" class="portal-nav-link danger-link">Logout</a>
+                {% else %}
+                <a href="/" class="portal-nav-link">&larr; Home</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="report-wrapper">
+        {% if success and complaint %}
+        <div class="report-card">
+            <div class="confirmation-box">
+                <div class="success-icon-badge" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </div>
+                <h2 class="confirmation-title">Complaint Submitted Successfully!</h2>
+                <p class="confirmation-lead">
+                    Thank you, <strong>{{ complaint.student_name }}</strong>. Your maintenance issue has been logged into our campus facility tracking system.
+                </p>
+
+                <div class="ticket-summary">
+                    <div class="ticket-row">
+                        <span class="ticket-label">Tracking ID</span>
+                        <span class="ticket-value"><span class="tracking-code">{{ complaint.tracking_id }}</span></span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">AI-Evaluated Priority</span>
+                        <span class="ticket-value" style="display:flex; flex-direction:column; align-items:flex-end; gap:0.25rem;">
+                            <span style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap; justify-content:flex-end;">
+                                <span class="priority-badge {{ (complaint.priority or 'Medium')|lower }}">{{ complaint.priority or 'Medium' }}</span>
+                                {% if complaint.ai_review_status == 'Needs Admin Review' %}
+                                    <span class="badge-pill" style="background:var(--warning-bg); color:var(--warning); border-color:var(--warning-border);">Needs Admin Review</span>
+                                {% endif %}
+                            </span>
+                            {% if complaint.priority == 'Critical' %}
+                                <span style="font-size:0.75rem; color:var(--danger); font-weight:700;">Immediate safety escalation triggered — Administrator alerted.</span>
+                            {% endif %}
+                            {% if complaint.priority_reason %}
+                                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:500;">{{ complaint.priority_reason }}</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Status</span>
+                        <span class="ticket-value"><span class="status-badge pending">{{ complaint.status }}</span></span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Issue Title</span>
+                        <span class="ticket-value">{{ complaint.issue_title }}</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Category</span>
+                        <span class="ticket-value">{{ complaint.issue_category }}</span>
+                    </div>
+                    {% if complaint.predicted_category %}
+                    <div class="ticket-row">
+                        <span class="ticket-label">AI Recommended Category</span>
+                        <span class="ticket-value" style="display:flex; flex-direction:column; align-items:flex-end; gap:0.2rem;">
+                            {% if complaint.predicted_category == 'Needs Admin Review' %}
+                                <span class="badge-pill" style="background:var(--warning-bg); color:var(--warning); border-color:var(--warning-border);">Needs Admin Review</span>
+                            {% else %}
+                                <span class="badge-pill" style="background:var(--info-bg); color:var(--info); border-color:var(--info-border);">{{ complaint.predicted_category }} ({{ ((complaint.ai_confidence or 0) * 100)|round|int }}%)</span>
+                            {% endif %}
+                            {% if complaint.ai_classification_reason %}
+                            <span style="font-size:0.75rem; color:var(--text-muted); font-weight:500;">{{ complaint.ai_classification_reason }}</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% endif %}
+                    <div class="ticket-row">
+                        <span class="ticket-label">Campus Location</span>
+                        <span class="ticket-value">{{ complaint.campus_location }}</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Contact Email</span>
+                        <span class="ticket-value">{{ complaint.student_email }}</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Submitted On</span>
+                        <span class="ticket-value">{{ complaint.submitted_at }}</span>
+                    </div>
+                    {% if complaint.photo_filename %}
+                    <div class="ticket-row">
+                        <span class="ticket-label">Attached Photo</span>
+                        <span class="ticket-value">
+                            <a href="{{ url_for('static', filename='uploads/' + complaint.photo_filename) }}" target="_blank" style="color: var(--primary); font-weight:700; text-decoration: underline;">
+                                View Uploaded Photo &nearr;
+                            </a>
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="confirmation-actions">
+                    <a href="/report" class="btn-primary">Report Another Issue</a>
+                    <a href="/dashboard" class="btn-secondary">View in Dashboard</a>
+                    <a href="/" class="btn-secondary">Back to Homepage</a>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="page-intro">
+            <span class="page-intro-badge">Campus Maintenance Portal</span>
+            <h1>Report an Issue</h1>
+            <p>Submit maintenance, electrical, plumbing, IT, or facility issues for prompt campus resolution.</p>
+        </div>
+
+        <div class="report-card">
+            {% if errors %}
+            <div class="alert-error-list" role="alert">
+                <h4>Please correct the following errors:</h4>
+                <ul>
+                    {% for err in errors %}
+                    <li>{{ err }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if duplicate_warning %}
+            <div id="duplicateWarningBox" class="duplicate-box">
+                <div style="font-weight:800; font-size:0.95rem; margin-bottom:0.35rem;">
+                    Similar Complaint Already Reported ({{ duplicate_warning.similarity_pct }}% Match)
+                </div>
+                <div style="font-size:0.85rem; line-height:1.5; margin-bottom:0.8rem;">
+                    <strong>Tracking ID:</strong> <code>{{ duplicate_warning.tracking_id }}</code> &bull;
+                    <strong>Category:</strong> {{ duplicate_warning.category }} &bull;
+                    <strong>Status:</strong> {{ duplicate_warning.status }}<br>
+                    <strong>Issue:</strong> {{ duplicate_warning.title }}
+                </div>
+                <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+                    <button type="button" onclick="continueDuplicateSubmit()" class="btn-ds" style="background:#d97706; color:#ffffff;">
+                        Continue Submitting My Complaint
+                    </button>
+                    <a href="/issue-status/{{ duplicate_warning.tracking_id }}" class="btn-ds btn-ds-secondary" style="border-color:#f59e0b; color:#78350f;">
+                        Cancel and View Existing Complaint
+                    </a>
+                </div>
+            </div>
+            {% else %}
+            <div id="duplicateWarningBox" class="duplicate-box" style="display:none;"></div>
+            {% endif %}
+
+            <form id="reportForm" action="/report" method="POST" enctype="multipart/form-data" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="ui_duplicate_check" value="1">
+                <input type="hidden" name="duplicate_acknowledged" id="duplicateAcknowledged" value="{{ '1' if duplicate_warning else '0' }}">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="name">Student Name <span class="required-star">*</span></label>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            placeholder="e.g. Alex Johnson"
+                            value="{{ logged_student.name if logged_student else (form_data.get('name', '') if form_data else '') }}"
+                            {% if logged_student %}readonly style="background:#f1f5f9; color:#334155; cursor:not-allowed;"{% endif %}
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Student Email <span class="required-star">*</span></label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="e.g. alex@university.edu"
+                            value="{{ logged_student.email if logged_student else (form_data.get('email', '') if form_data else '') }}"
+                            {% if logged_student %}readonly style="background:#f1f5f9; color:#334155; cursor:not-allowed;"{% endif %}
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="title">Issue Title <span class="required-star">*</span></label>
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            placeholder="e.g. Water leak in 2nd Floor Men's Restroom"
+                            value="{{ form_data.get('title', '') if form_data else '' }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Issue Category <span class="required-star">*</span></label>
+                        <select id="category" name="category" required>
+                            <option value="" disabled {% if not form_data or not form_data.get('category') %}selected{% endif %}>
+                                Select a category...
+                            </option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if form_data and form_data.get('category') == cat %}selected{% endif %}>
+                                {{ cat }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location">Campus Location <span class="required-star">*</span></label>
+                        <input
+                            type="text"
+                            id="location"
+                            name="location"
+                            placeholder="e.g. Library Block B, 2nd Floor, Room 204"
+                            value="{{ form_data.get('location', '') if form_data else '' }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group full-width">
+                        <div class="ai-notice-box">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                            </svg>
+                            <span><strong>Automatic Priority Assessment:</strong> Issue urgency (Critical, High, Medium, or Low) and safety escalations are automatically evaluated by our AI &amp; Safety Rules engine upon submission.</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="description">Issue Description <span class="required-star">*</span></label>
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows="4"
+                            placeholder="Provide specific details about the issue (e.g. severity, exact spot, safety hazards)..."
+                            required
+                        >{{ form_data.get('description', '') if form_data else '' }}</textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="photo">Photo Upload <span style="font-weight: 500; color: var(--text-muted); font-size: 0.8rem;">(Optional, max 10MB)</span></label>
+                        <div class="file-upload-box">
+                            <input
+                                type="file"
+                                id="photo"
+                                name="photo"
+                                accept="image/png, image/jpeg, image/jpg, image/gif, image/webp"
+                            >
+                            <div class="file-hint">Supported formats: PNG, JPG, JPEG, GIF, WEBP</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="btnSubmitReport">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                    <span>Submit Complaint</span>
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </main>
+
+    <script>
+        function continueDuplicateSubmit() {
+            var ack = document.getElementById('duplicateAcknowledged');
+            var form = document.getElementById('reportForm');
+            if (ack) ack.value = '1';
+            if (form) form.submit();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var form = document.getElementById('reportForm');
+            if (!form) return;
+            form.addEventListener('submit', function(e) {
+                var ack = document.getElementById('duplicateAcknowledged');
+                if (ack && ack.value === '1') return;
+
+                var titleEl = document.getElementById('title');
+                var descEl = document.getElementById('description');
+                var catEl = document.getElementById('category');
+                var locEl = document.getElementById('location');
+                if (!descEl || !descEl.value.trim()) return;
+
+                e.preventDefault();
+                var fd = new FormData();
+                fd.append('title', titleEl ? titleEl.value : '');
+                fd.append('description', descEl.value);
+                fd.append('category', catEl ? catEl.value : '');
+                fd.append('location', locEl ? locEl.value : '');
+
+                var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                var csrfVal = csrfMeta ? csrfMeta.getAttribute('content') : '';
+                if (csrfVal) fd.append('csrf_token', csrfVal);
+
+                fetch('/report/check-duplicate', {
+                    method: 'POST',
+                    body: fd,
+                    headers: { 'X-CSRFToken': csrfVal }
+                })
+                    .then(function(r) { return r.ok ? r.json() : null; })
+                    .then(function(data) {
+                        var box = document.getElementById('duplicateWarningBox');
+                        if (data && data.is_potential_duplicate && data.best_match && box) {
+                            var m = data.best_match;
+                            box.innerHTML = ''
+                                + '<div style="font-weight:800; font-size:0.95rem; margin-bottom:0.35rem;">Similar Complaint Already Reported (' + m.similarity_pct + '% Match)</div>'
+                                + '<div style="font-size:0.85rem; line-height:1.5; margin-bottom:0.8rem;">'
+                                + '<strong>Tracking ID:</strong> <code>' + m.tracking_id + '</code> &bull; '
+                                + '<strong>Category:</strong> ' + m.category + ' &bull; '
+                                + '<strong>Status:</strong> ' + m.status + '<br>'
+                                + '<strong>Issue:</strong> ' + (m.title || '').replace(/</g, '&lt;')
+                                + '</div>'
+                                + '<div style="display:flex; gap:0.65rem; flex-wrap:wrap;">'
+                                + '<button type="button" onclick="continueDuplicateSubmit()" class="btn-ds" style="background:#d97706; color:#fff;">Continue Submitting My Complaint</button>'
+                                + '<a href="' + m.view_url + '" class="btn-ds btn-ds-secondary" style="border-color:#f59e0b; color:#78350f;">Cancel and View Existing Complaint</a>'
+                                + '</div>';
+                            box.style.display = 'block';
+                            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        } else {
+                            if (ack) ack.value = '1';
+                            form.submit();
+                        }
+                    })
+                    .catch(function() {
+                        if (ack) ack.value = '1';
+                        form.submit();
+                    });
+            });
+        });
+    </script>
+
+    <footer class="page-footer">
+        <p>&copy; 2026 FixMyCampus &mdash; Smart Campus Issue Management Platform</p>
+    </footer>
+</body>
+</html>

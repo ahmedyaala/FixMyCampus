@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Issue Categories &amp; AI Classification - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .ai-banner-card {
+            background: var(--primary-soft);
+            border: 1px solid var(--primary-border);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem 1.35rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.25rem;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Campus Issue Categories &amp; AI Engine</h1>
+                <p>Eight standardized maintenance categories with intelligent semantic classification and department routing.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/admin/unassigned" class="btn-secondary">View Triage Queue &nearr;</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            <section class="ai-banner-card">
+                <div style="flex:1; min-width:260px;">
+                    <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary-dark); margin-bottom: 0.25rem;">
+                        Smart Campus Automation Engine
+                    </div>
+                    <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-heading); margin-bottom: 0.3rem;">
+                        Rule-Based Keyword Scoring with Scikit-Learn Pipeline Integration
+                    </div>
+                    <p style="font-size: 0.84rem; color: var(--text-body); line-height: 1.45;">
+                        Every submitted complaint is analyzed across title, description, and location tokens. The classifier assigns category, department, priority level, and calculates an absolute confidence percentage. Any ticket scoring under <strong>60% confidence</strong> is flagged for human admin verification.
+                    </p>
+                </div>
+                <div style="background:#ffffff; border:1px solid var(--primary-border); border-radius:12px; padding:0.85rem 1.2rem; text-align:center; min-width:140px;">
+                    <div style="font-size:1.55rem; font-weight:800; color:var(--primary); line-height:1;">60%</div>
+                    <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-top:0.25rem;">Confidence Cutoff</div>
+                </div>
+            </section>
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <div class="panel-title">Official Smart Campus Issue Categories (8)</div>
+                </div>
+
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Category Name</th>
+                                <th>Primary Handling Department</th>
+                                <th>Auto-Routing Policy</th>
+                                <th>Total Logged Tickets</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in categories %}
+                            <tr>
+                                <td style="font-family:monospace; font-weight:700; color:var(--text-muted); font-size:0.78rem;">0{{ loop.index }}</td>
+                                <td>
+                                    <span class="badge-pill" style="background:var(--surface-muted); color:var(--text-heading); border-color:var(--border-light);">{{ cat }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge-pill" style="background:var(--primary-soft); color:var(--primary-dark); border-color:var(--primary-border);">{{ category_dept_map.get(cat, 'Civil & Estate Works') }}</span>
+                                </td>
+                                <td>
+                                    <span style="font-size:0.82rem; color:var(--text-muted);">
+                                        Intelligent skill &amp; availability matching; routes to Unassigned Queue if no technician ready.
+                                    </span>
+                                </td>
+                                <td>
+                                    <span style="font-weight:800; color:var(--text-heading); font-size:0.94rem;">{{ cat_counts.get(cat, 0) }}</span>
+                                    <span style="font-size:0.75rem; color:var(--text-muted);">complaints</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

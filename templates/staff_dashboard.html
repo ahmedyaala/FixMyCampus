@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .staff-header-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem 1.35rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .filter-pill-row {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+        .filter-tab {
+            padding: 0.42rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--text-heading);
+            transition: all 0.15s ease;
+        }
+        .filter-tab:hover { background: var(--surface-subtle); border-color: var(--primary); }
+        .filter-tab.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+        .work-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.95rem;
+        }
+        .ticket-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 1.2rem 1.3rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .ticket-card.critical { border-left: 4px solid #dc2626; }
+        .ticket-card.high { border-left: 4px solid #ea580c; }
+        .ticket-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            margin-bottom: 0.65rem;
+        }
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.15rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0.7rem;
+        }
+        .desc-box {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 0.8rem 0.95rem;
+            font-size: 0.87rem;
+            color: var(--text-body);
+            margin-bottom: 0.9rem;
+            line-height: 1.5;
+        }
+        .staff-actions-box {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 0.95rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .work-update-grid {
+            display: grid;
+            grid-template-columns: 185px 1fr 220px auto;
+            gap: 0.65rem;
+            align-items: end;
+        }
+        .expense-form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.8rem;
+            align-items: end;
+        }
+        @media (max-width: 960px) {
+            .work-update-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 600px) {
+            .work-update-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="portal-navbar">
+        <div class="portal-nav-inner">
+            <a href="/staff/dashboard" class="portal-brand">
+                <span class="portal-brand-text">FixMy<span>Campus</span></span>
+                <span class="portal-role-pill">Staff Portal</span>
+            </a>
+            <nav class="portal-nav-links">
+                <a href="/staff/dashboard" class="portal-nav-link {% if not view_filter and status_filter == 'All' %}active{% endif %}">Staff Dashboard</a>
+                <a href="/staff/dashboard?view=assigned" class="portal-nav-link {% if view_filter == 'assigned' %}active{% endif %}">Assigned Work</a>
+                <a href="/staff/dashboard?status=Resolved" class="portal-nav-link {% if status_filter == 'Resolved' %}active{% endif %}">Completed Work</a>
+                <a href="#expensesSection" class="portal-nav-link">Expenses</a>
+                <a href="/grievance/staff" class="portal-nav-link">Report Student Misconduct</a>
+                <a href="/notifications" class="portal-nav-link" title="🔔 Notifications" aria-label="🔔 Notifications">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    <span>Notifications</span>
+                    {% if unread_notifications_count %}
+                    <span class="badge-pill" style="background:#dc2626; color:#ffffff; font-size:0.68rem; padding:0.06rem 0.42rem;">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </a>
+                <span style="font-size:0.78rem; font-weight:700; color:var(--primary-dark); background:var(--primary-soft); border:1px solid var(--primary-border); padding:0.28rem 0.65rem; border-radius:999px;">
+                    {{ staff.name }} ({{ staff.staff_code or ('STF-' ~ '%03d'|format(staff.id)) }})
+                </span>
+                <a href="/staff/logout" class="portal-nav-link danger-link">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="portal-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-box">
+                {% for category, msg in messages %}
+                <div class="alert-item {% if category == 'success' %}alert-success{% else %}alert-error{% endif %}">
+                    {{ msg }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="staff-header-card">
+            <div>
+                <h1 style="font-size: 1.35rem; font-weight: 800; color: var(--text-heading);">Assigned Work Orders</h1>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.18rem;">
+                    Department: <strong>{{ staff.department_name or 'Campus Maintenance' }}</strong> &bull; Showing only tickets assigned to you
+                </p>
+            </div>
+            <div class="filter-pill-row">
+                <a href="/staff/dashboard" class="filter-tab {% if status_filter == 'All' %}active{% endif %}">All</a>
+                <a href="/staff/dashboard?status=Pending" class="filter-tab {% if status_filter == 'Pending' %}active{% endif %}">Pending</a>
+                <a href="/staff/dashboard?status=In+Progress" class="filter-tab {% if status_filter == 'In Progress' %}active{% endif %}">In Progress</a>
+                <a href="/staff/dashboard?status=Resolved" class="filter-tab {% if status_filter == 'Resolved' %}active{% endif %}">Resolved</a>
+            </div>
+        </section>
+
+        <section class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Total Assigned</span>
+                    <span class="metric-icon-pill total" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+                    </span>
+                </div>
+                <div class="metric-bottom">
+                    <span class="metric-value">{{ stats.total }}</span>
+                    <span class="metric-status-hint">Work orders</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Awaiting Acceptance</span>
+                    <span class="metric-icon-pill pending" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </span>
+                </div>
+                <div class="metric-bottom">
+                    <span class="metric-value" style="color:var(--warning);">{{ stats.pending_accept }}</span>
+                    <span class="metric-status-hint">Need accept</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">In Progress</span>
+                    <span class="metric-icon-pill progress" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                    </span>
+                </div>
+                <div class="metric-bottom">
+                    <span class="metric-value" style="color:var(--info);">{{ stats.in_progress }}</span>
+                    <span class="metric-status-hint">Active site work</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Completed</span>
+                    <span class="metric-icon-pill resolved" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </span>
+                </div>
+                <div class="metric-bottom">
+                    <span class="metric-value" style="color:var(--success);">{{ stats.resolved }}</span>
+                    <span class="metric-status-hint">Verified</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="work-grid">
+            {% if complaints %}
+                {% for c in complaints %}
+                <div class="ticket-card {% if c.priority == 'Critical' %}critical{% elif c.priority == 'High' %}high{% endif %}">
+                    <div class="ticket-top">
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                            <span class="tracking-code">{{ c.tracking_id }}</span>
+                            <span class="priority-badge {{ (c.priority or 'Medium')|lower }}">{{ c.priority or 'Medium' }}</span>
+                            <span class="status-badge {{ (c.status or 'Pending')|lower|replace(' ', '-') }}">{{ c.status }}</span>
+                            {% if c.work_accepted %}
+                                <span style="font-size:0.74rem; font-weight:700; color:var(--success);">
+                                    Accepted{% if c.accepted_by_staff_name %} by {{ c.accepted_by_staff_name }}{% endif %}{% if c.accepted_at %} ({{ c.accepted_at }}){% endif %}
+                                </span>
+                            {% endif %}
+                            {% if c.inspection_status == 'Pending Inspection' %}
+                                <span class="badge-pill" style="background:var(--warning-bg); color:var(--warning); border-color:var(--warning-border);">
+                                    Pending Admin Inspection
+                                </span>
+                            {% elif c.inspection_status == 'Rework Requested' %}
+                                <span class="badge-pill" style="background:var(--danger-bg); color:var(--danger); border-color:var(--danger-border);">
+                                    Rework Requested{% if c.rework_count %} (#{{ c.rework_count }}){% endif %}
+                                </span>
+                            {% elif c.inspection_status == 'Approved' %}
+                                <span class="badge-pill" style="background:var(--success-bg); color:var(--success); border-color:var(--success-border);">
+                                    Inspection Approved
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size:0.77rem; color:var(--text-muted);">Submitted: {{ c.submitted_at }}</div>
+                    </div>
+
+                    <h2 style="font-size:1.06rem; font-weight:800; color:var(--text-heading); margin-bottom:0.4rem;">{{ c.issue_title }}</h2>
+
+                    <div class="meta-row">
+                        <span>Category: <strong>{{ c.issue_category }}</strong></span>
+                        <span>Location: <strong>{{ c.campus_location }}</strong></span>
+                    </div>
+
+                    <div class="desc-box">{{ c.issue_description }}</div>
+
+                    {% if c.photo_filename %}
+                    <div style="margin-bottom: 0.75rem; font-size:0.83rem;">
+                        Student Photo:
+                        <a href="{{ url_for('static', filename='uploads/' + c.photo_filename) }}" target="_blank" style="color:var(--primary); font-weight:700; text-decoration:underline;">View Reported Photo &nearr;</a>
+                    </div>
+                    {% endif %}
+
+                    {% if c.completion_photo_filename %}
+                    <div style="margin-bottom: 0.75rem; font-size:0.83rem;">
+                        Completion Photo:
+                        <a href="{{ url_for('static', filename='uploads/' + c.completion_photo_filename) }}" target="_blank" style="color:var(--success); font-weight:700; text-decoration:underline;">View Completion Photo &nearr;</a>
+                    </div>
+                    {% endif %}
+
+                    {% if c.inspection_remarks %}
+                    <div class="alert-item {% if c.inspection_status == 'Rework Requested' %}alert-error{% else %}alert-success{% endif %}" style="margin-bottom: 0.85rem; font-size:0.82rem;">
+                        <span>
+                            <strong>Admin Inspection ({{ c.inspection_status }}):</strong> {{ c.inspection_remarks }}
+                            {% if c.inspected_by %} &mdash; <em>{{ c.inspected_by }}</em>{% endif %}{% if c.inspected_at %} ({{ c.inspected_at }}){% endif %}
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <div class="staff-actions-box">
+                        {% if not c.work_accepted and c.status != 'Resolved' %}
+                        <form method="POST" action="/staff/complaint/{{ c.id }}/accept" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; padding-bottom:0.65rem; border-bottom:1px solid var(--border-light);">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <span style="font-size:0.82rem; font-weight:600; color:var(--warning);">Accept this work order to acknowledge assignment and begin repairs.</span>
+                            <button type="submit" class="btn-ds btn-ds-success">Accept Work</button>
+                        </form>
+                        {% endif %}
+
+                        <form method="POST" action="/staff/complaint/{{ c.id }}/update" enctype="multipart/form-data" class="work-update-grid">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div>
+                                <label class="form-label" style="display:block; margin-bottom:0.25rem;">Work Update / Inspection</label>
+                                <select name="status" class="form-control" style="width:100%;" required>
+                                    <option value="In Progress" {% if c.status == 'In Progress' and c.inspection_status != 'Pending Inspection' %}selected{% endif %}>In Progress</option>
+                                    <option value="Pending Inspection" {% if c.inspection_status == 'Pending Inspection' %}selected{% endif %}>Submit for Inspection</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" style="display:block; margin-bottom:0.25rem;">Completion / Progress Remarks</label>
+                                <input type="text" name="completion_remarks" class="form-control" style="width:100%;" value="{{ c.completion_remarks or c.admin_remarks or '' }}" placeholder="Describe repair work done...">
+                            </div>
+                            <div>
+                                <label class="form-label" style="display:block; margin-bottom:0.25rem;">Completion Photo (Optional)</label>
+                                <input type="file" name="completion_photo" class="form-control" style="width:100%; font-size:0.76rem; padding-top:0.32rem;" accept="image/png, image/jpeg, image/jpg, image/gif, image/webp">
+                            </div>
+                            <button type="submit" class="btn-primary">Update Work</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="ticket-card" style="text-align:center; padding:2.5rem 1rem;">
+                    <h3 style="font-weight:800; color:var(--text-heading); margin-bottom:0.3rem;">No Assigned Complaints Found</h3>
+                    <p style="color:var(--text-muted); font-size:0.88rem;">You currently have no work orders matching this view.</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <section id="expensesSection" style="margin-top: 0.75rem; display: flex; flex-direction: column; gap: 1rem;">
+            <div class="staff-header-card">
+                <div>
+                    <h2 style="font-size: 1.18rem; font-weight: 800; color: var(--text-heading);">Repair Expenses &amp; Reimbursement Claims</h2>
+                    <p style="font-size: 0.83rem; color: var(--text-muted); margin-top: 0.15rem;">
+                        Submit parts, labour, or transport expenses for complaints assigned to you. Admin approval is required before payout.
+                    </p>
+                </div>
+                <div style="display:flex; gap:0.55rem; flex-wrap:wrap; font-size:0.78rem; font-weight:700;">
+                    <span class="badge-pill" style="background:var(--warning-bg); color:var(--warning); border-color:var(--warning-border);">Pending: {{ expense_stats.pending_count }}</span>
+                    <span class="badge-pill" style="background:var(--success-bg); color:var(--success); border-color:var(--success-border);">Approved: Rs. {{ '%.2f'|format(expense_stats.approved_amount) }}</span>
+                    <span class="badge-pill" style="background:var(--info-bg); color:var(--info); border-color:var(--info-border);">Paid: Rs. {{ '%.2f'|format(expense_stats.paid_amount) }}</span>
+                </div>
+            </div>
+
+            <div class="ds-card">
+                <div class="ds-card-header">
+                    <h3 class="ds-card-title">Submit New Repair Expense</h3>
+                </div>
+                <div class="ds-card-body">
+                    {% if assigned_complaints %}
+                    <form method="POST" action="/staff/expenses/submit" enctype="multipart/form-data" class="expense-form-grid">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="expComplaintId">Assigned Complaint *</label>
+                            <select name="complaint_id" id="expComplaintId" class="form-control" style="width:100%;" required>
+                                <option value="">-- Select Assigned Complaint --</option>
+                                {% for ac in assigned_complaints %}
+                                <option value="{{ ac.id }}">{{ ac.tracking_id }} &mdash; {{ ac.issue_title[:42] }}{% if ac.issue_title|length > 42 %}...{% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;">Item / Work Description *</label>
+                            <input type="text" name="item_description" class="form-control" style="width:100%;" placeholder="e.g., Copper switchboard wire &amp; MCB" required maxlength="300">
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;">Expense Category *</label>
+                            <select name="expense_category" class="form-control" style="width:100%;" required>
+                                {% for ecat in expense_categories %}
+                                <option value="{{ ecat }}">{{ ecat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="expQuantity">Quantity *</label>
+                            <input type="number" id="expQuantity" name="quantity" class="form-control" style="width:100%;" min="0.01" step="0.01" value="1" required oninput="updateExpenseTotal()">
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;" for="expUnitCost">Unit Cost (Rs.) *</label>
+                            <input type="number" id="expUnitCost" name="unit_cost" class="form-control" style="width:100%;" min="0.01" step="0.01" placeholder="0.00" required oninput="updateExpenseTotal()">
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;">Auto-Calculated Total</label>
+                            <div id="expTotalDisplay" class="form-control" style="background:var(--surface-subtle); font-weight:800; color:var(--text-heading); display:flex; align-items:center;">Rs. 0.00</div>
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;">Vendor / Supplier Name</label>
+                            <input type="text" name="vendor_name" class="form-control" style="width:100%;" placeholder="Hardware store or technician" maxlength="150">
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:0.25rem;">Receipt File (Optional, Max 5 MB)</label>
+                            <input type="file" name="receipt" class="form-control" style="width:100%; font-size:0.78rem; padding-top:0.32rem;" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf">
+                        </div>
+                        <div>
+                            <button type="submit" class="btn-primary" style="width:100%; height:38px;">Submit Expense</button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <p style="font-size:0.86rem; color:var(--text-muted);">
+                        No complaints are currently assigned to you, so expense submission is unavailable.
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">My Submitted Repair Expenses</h3>
+                </div>
+                {% if staff_expenses %}
+                <div class="table-scroll-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>Complaint</th>
+                                <th>Item &amp; Category</th>
+                                <th>Qty &times; Unit</th>
+                                <th>Total</th>
+                                <th>Vendor &amp; Receipt</th>
+                                <th>Approval Status</th>
+                                <th>Payment Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exp in staff_expenses %}
+                            <tr>
+                                <td>
+                                    <span class="tracking-code">{{ exp.tracking_id }}</span>
+                                    <div style="font-size:0.78rem; color:var(--text-body); font-weight:600; margin-top:0.2rem;">{{ exp.issue_title }}</div>
+                                </td>
+                                <td>
+                                    <div style="font-weight:700; color:var(--text-heading);">{{ exp.item_description }}</div>
+                                    <div style="font-size:0.74rem; color:var(--text-muted);">{{ exp.expense_category }} &bull; {{ exp.submitted_at }}</div>
+                                </td>
+                                <td style="white-space:nowrap;">{{ '%g'|format(exp.quantity) }} &times; Rs. {{ '%.2f'|format(exp.unit_cost) }}</td>
+                                <td style="font-weight:800; white-space:nowrap; color:var(--text-heading);">Rs. {{ '%.2f'|format(exp.total_amount) }}</td>
+                                <td>
+                                    <div>{{ exp.vendor_name or 'N/A' }}</div>
+                                    {% if exp.receipt_filename %}
+                                    <a href="/expenses/receipt/{{ exp.id }}" target="_blank" style="font-size:0.76rem; color:var(--primary); font-weight:700; text-decoration:underline;">View Receipt &nearr;</a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if exp.approval_status == 'Approved' %}
+                                        <span class="status-badge resolved">Approved</span>
+                                    {% elif exp.approval_status == 'Rejected' %}
+                                        <span class="badge-pill" style="background:var(--danger-bg); color:var(--danger); border-color:var(--danger-border);">Rejected</span>
+                                    {% else %}
+                                        <span class="status-badge pending">Pending</span>
+                                    {% endif %}
+                                    {% if exp.review_remarks %}
+                                    <div style="font-size:0.74rem; color:var(--text-body); margin-top:0.2rem;">Remark: {{ exp.review_remarks }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if exp.payment_status == 'Paid' %}
+                                        <span class="status-badge in-progress">Paid</span>
+                                        {% if exp.paid_at %}<div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.2rem;">{{ exp.paid_at }}</div>{% endif %}
+                                    {% else %}
+                                        <span class="badge-pill" style="background:var(--surface-muted); color:var(--text-body); border-color:var(--border-light);">Unpaid</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="ds-card-body">
+                    <p style="font-size:0.86rem; color:var(--text-muted);">You have not submitted any repair expenses yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function updateExpenseTotal() {
+            var q = parseFloat(document.getElementById('expQuantity') && document.getElementById('expQuantity').value) || 0;
+            var u = parseFloat(document.getElementById('expUnitCost') && document.getElementById('expUnitCost').value) || 0;
+            var out = document.getElementById('expTotalDisplay');
+            if (!out) return;
+            var total = (q > 0 && u > 0) ? (q * u) : 0;
+            out.textContent = 'Rs. ' + total.toFixed(2);
+        }
+    </script>
+</body>
+</html>

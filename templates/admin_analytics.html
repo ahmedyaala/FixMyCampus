@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics &amp; Downloadable Reports - FixMyCampus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        .btn-export {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.81rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: #ffffff;
+            background: var(--navy-900);
+            transition: opacity 0.15s ease;
+        }
+        .btn-export:hover { opacity: 0.92; }
+        @media (max-width: 960px) {
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="admin-shell-body">
+
+    {% include 'partials/admin_sidebar.html' %}
+
+    <div class="main-wrapper">
+        {% include 'partials/admin_mobile_header.html' %}
+
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>Campus Analytics &amp; Downloadable Reports</h1>
+                <p>Calculated live from SQLite records. CSV exports sanitize formula characters and omit confidential reporter identities.</p>
+            </div>
+            <div class="header-actions">
+                <a href="/admin/dashboard" class="btn-secondary">&larr; Admin Dashboard</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-box">
+                    {% for cat, msg in messages %}
+                    <div class="alert-item alert-error">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="filter-bar">
+                <form method="GET" action="/admin/analytics" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:end; width:100%;">
+                    <div class="filter-field">
+                        <label>Start Date</label>
+                        <input type="date" name="start_date" value="{{ start_date }}" class="form-control">
+                    </div>
+                    <div class="filter-field">
+                        <label>End Date</label>
+                        <input type="date" name="end_date" value="{{ end_date }}" class="form-control">
+                    </div>
+                    <div class="filter-field">
+                        <label>Complaint Category</label>
+                        <select name="category" class="form-select">
+                            <option value="All">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary">Update Analytics</button>
+                    <a href="/admin/analytics" class="btn-secondary">Reset</a>
+                </form>
+            </section>
+
+            <section class="ds-card">
+                <div class="ds-card-header">
+                    <h2 class="ds-card-title">Downloadable Admin CSV Reports</h2>
+                </div>
+                <div class="ds-card-body">
+                    {% set qs = 'start_date=' ~ start_date ~ '&end_date=' ~ end_date ~ '&category=' ~ category_filter %}
+                    <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                        <a href="/admin/reports/complaints.csv?{{ qs }}" class="btn-export">Complaints Report (CSV)</a>
+                        <a href="/admin/reports/expenses.csv?start_date={{ start_date }}&end_date={{ end_date }}" class="btn-export" style="background:#065f46;">Expenses Report (CSV)</a>
+                        <a href="/admin/reports/grievances.csv?start_date={{ start_date }}&end_date={{ end_date }}" class="btn-export" style="background:#5b21b6;">Grievance Summary CSV (No Reporter Identity)</a>
+                        <a href="/admin/reports/monthly-summary.csv?start_date={{ start_date }}&end_date={{ end_date }}" class="btn-export" style="background:#1d4ed8;">Monthly Maintenance Summary (CSV)</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="metrics-row" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Total Complaints</span></div>
+                    <div class="metric-bottom">
+                        <span class="metric-value">{{ analytics.total_complaints }}</span>
+                        <span class="metric-status-hint">Open: {{ analytics.open_complaints }} &bull; Resolved: {{ analytics.resolved_complaints }}</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Pending Inspections</span></div>
+                    <div class="metric-bottom">
+                        <span class="metric-value" style="color:var(--purple);">{{ analytics.pending_inspections }}</span>
+                        <span class="metric-status-hint">Awaiting Admin verification</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Avg Resolution Time</span></div>
+                    <div class="metric-bottom">
+                        <span class="metric-value" style="color:var(--info);">
+                            {% if analytics.avg_resolution_hours is not none %}{{ analytics.avg_resolution_hours }} hrs{% else %}N/A{% endif %}
+                        </span>
+                        <span class="metric-status-hint">From {{ analytics.resolution_sample_count }} resolved ticket(s)</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Repair Expenses (Approved)</span></div>
+                    <div class="metric-bottom">
+                        <span class="metric-value" style="color:var(--success); font-size:1.32rem;">Rs. {{ '%.2f'|format(analytics.expense_summary.approved_amount) }}</span>
+                    </div>
+                    <div class="metric-status-hint">Submitted: Rs. {{ '%.2f'|format(analytics.expense_summary.total_amount) }} &bull; Paid: Rs. {{ '%.2f'|format(analytics.expense_summary.paid_amount) }}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top"><span class="metric-label">Conduct Grievances (Aggregate)</span></div>
+                    <div class="metric-bottom">
+                        <span class="metric-value">{{ analytics.grievance_total }}</span>
+                        <span class="metric-status-hint">Reporter identities excluded</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="charts-grid">
+                <div class="ds-card">
+                    <div class="ds-card-header"><h3 class="ds-card-title">Complaints by Category</h3></div>
+                    <div class="ds-card-body"><canvas id="categoryChart" height="200"></canvas></div>
+                </div>
+                <div class="ds-card">
+                    <div class="ds-card-header"><h3 class="ds-card-title">Complaints by Priority</h3></div>
+                    <div class="ds-card-body"><canvas id="priorityChart" height="200"></canvas></div>
+                </div>
+                <div class="ds-card">
+                    <div class="ds-card-header"><h3 class="ds-card-title">Monthly Complaint Trends</h3></div>
+                    <div class="ds-card-body"><canvas id="monthlyChart" height="200"></canvas></div>
+                </div>
+                <div class="ds-card">
+                    <div class="ds-card-header"><h3 class="ds-card-title">Grievances by Status (Aggregate Only)</h3></div>
+                    <div class="ds-card-body"><canvas id="grievanceChart" height="200"></canvas></div>
+                </div>
+            </section>
+
+            <section class="charts-grid">
+                <div class="card-panel">
+                    <div class="panel-header"><h3 class="panel-title">Staff Workload &amp; Completed Work</h3></div>
+                    <div class="table-scroll-wrap">
+                        <table class="saas-table">
+                            <thead>
+                                <tr><th>Staff</th><th>Department</th><th>Active Open</th><th>Completed</th><th>Total</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for sw in analytics.staff_workload %}
+                                <tr>
+                                    <td style="font-weight:700;">{{ sw.name }} <span style="font-size:0.75rem; color:var(--text-muted);">({{ sw.staff_code }})</span></td>
+                                    <td>{{ sw.department_name }}</td>
+                                    <td style="color:var(--warning); font-weight:700;">{{ sw.active_tickets }}</td>
+                                    <td style="color:var(--success); font-weight:700;">{{ sw.resolved_tickets }}</td>
+                                    <td style="font-weight:800;">{{ sw.total_assigned }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="panel-header"><h3 class="panel-title">Grievances by Category (Aggregate Counts)</h3></div>
+                    <div class="table-scroll-wrap">
+                        <table class="saas-table">
+                            <thead>
+                                <tr><th>Grievance Category</th><th>Total Cases</th></tr>
+                            </thead>
+                            <tbody>
+                                {% if analytics.grievance_by_category %}
+                                    {% for gcat, gcnt in analytics.grievance_by_category.items() %}
+                                    <tr><td style="font-weight:600;">{{ gcat }}</td><td style="font-weight:800;">{{ gcnt }}</td></tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="2" style="color:var(--text-muted); text-align:center; padding:1.5rem;">No grievance records recorded in range.</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        window.addEventListener('load', function() {
+            if (typeof Chart === 'undefined') return;
+            var catData = {{ analytics.category_counts|tojson }};
+            var prioData = {{ analytics.priority_counts|tojson }};
+            var monthlyData = {{ analytics.monthly_trends|tojson }};
+            var grvStatus = {{ analytics.grievance_by_status|tojson }};
+
+            new Chart(document.getElementById('categoryChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(catData),
+                    datasets: [{ label: 'Complaints', data: Object.values(catData), backgroundColor: '#2563eb' }]
+                },
+                options: { plugins: { legend: { display: false } } }
+            });
+
+            new Chart(document.getElementById('priorityChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(prioData),
+                    datasets: [{ data: Object.values(prioData), backgroundColor: ['#dc2626', '#ea580c', '#2563eb', '#10b981'] }]
+                }
+            });
+
+            new Chart(document.getElementById('monthlyChart'), {
+                type: 'line',
+                data: {
+                    labels: monthlyData.map(m => m.month),
+                    datasets: [
+                        { label: 'Total', data: monthlyData.map(m => m.total), borderColor: '#1d4ed8', tension: 0.25 },
+                        { label: 'Resolved', data: monthlyData.map(m => m.resolved), borderColor: '#10b981', tension: 0.25 }
+                    ]
+                }
+            });
+
+            new Chart(document.getElementById('grievanceChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(grvStatus),
+                    datasets: [{ label: 'Cases', data: Object.values(grvStatus), backgroundColor: '#7c3aed' }]
+                },
+                options: { plugins: { legend: { display: false } } }
+            });
+        });
+    </script>
+</body>
+</html>
