@@ -4,7 +4,9 @@ import io
 import math
 import os
 import secrets
+import shutil
 import sqlite3
+import tempfile
 import time
 import uuid
 from collections import defaultdict, deque
@@ -41,27 +43,44 @@ if not _secret_key:
         "Set SECRET_KEY before starting FixMyCampus."
     )
 app.config["SECRET_KEY"] = _secret_key
+app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
+app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
+
+# Detect Vercel serverless runtime where app.root_path (/var/task) is read-only and /tmp is writable
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+_TMP_ROOT = "/tmp" if os.name != "nt" else tempfile.gettempdir()
+_DATA_ROOT = os.path.join(_TMP_ROOT, "fixmycampus_data") if IS_VERCEL else app.root_path
 
 # Configure upload folder for complaint photos
-UPLOAD_FOLDER = os.path.join(app.root_path, 'static', 'uploads')
+UPLOAD_FOLDER = os.environ.get(
+    "UPLOAD_FOLDER",
+    os.path.join(_DATA_ROOT, 'uploads') if IS_VERCEL else os.path.join(app.root_path, 'static', 'uploads')
+)
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-# Configure SQLite database path (stores fixmycampus.db in the project folder)
-DATABASE = os.path.join(app.root_path, 'fixmycampus.db')
+# Configure SQLite database path (uses writable /tmp on Vercel serverless)
+DATABASE = os.environ.get("DATABASE_PATH", os.path.join(_DATA_ROOT, 'fixmycampus.db'))
+_db_dir = os.path.dirname(DATABASE)
+if _db_dir:
+    os.makedirs(_db_dir, exist_ok=True)
+if IS_VERCEL and not os.path.exists(DATABASE):
+    _bundled_db = os.path.join(app.root_path, 'fixmycampus.db')
+    if os.path.isfile(_bundled_db):
+        shutil.copy2(_bundled_db, DATABASE)
 
 # Allowed image extensions for photo uploads
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 # Private storage & validation rules for staff repair expense receipts (outside static/ for access control)
-RECEIPT_FOLDER = os.path.join(app.root_path, 'private_uploads', 'receipts')
+RECEIPT_FOLDER = os.environ.get("RECEIPT_FOLDER", os.path.join(_DATA_ROOT, 'private_uploads', 'receipts'))
 os.makedirs(RECEIPT_FOLDER, exist_ok=True)
 ALLOWED_RECEIPT_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf'}
 MAX_RECEIPT_BYTES = 5 * 1024 * 1024  # 5 MB max file size
 EXPENSE_CATEGORIES = ['Materials', 'Labour', 'Transport', 'Other']
 
 # Private storage & validation rules for grievance evidence (outside static/ for strict access control)
-EVIDENCE_FOLDER = os.path.join(app.root_path, 'private_uploads', 'grievance_evidence')
+EVIDENCE_FOLDER = os.environ.get("EVIDENCE_FOLDER", os.path.join(_DATA_ROOT, 'private_uploads', 'grievance_evidence'))
 os.makedirs(EVIDENCE_FOLDER, exist_ok=True)
 ALLOWED_EVIDENCE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf'}
 MAX_EVIDENCE_BYTES = 5 * 1024 * 1024  # 5 MB max evidence upload size
@@ -134,7 +153,7 @@ def get_db_connection():
     Creates and returns a connection to the SQLite database.
     row_factory = sqlite3.Row allows accessing columns by name (like a dictionary).
     """
-    conn = sqlite3.connect(DATABASE)
+    conn = sqlite3.connect(DATABASE, timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -5099,6 +5118,17 @@ def export_monthly_summary_csv():
     return _csv_response(headers, rows, "fixmycampus_monthly_summary.csv")
 
 
+@app.route("/static/uploads/<path:filename>")
+def serve_uploaded_photo(filename):
+    """Serves uploaded complaint/completion photos from writable UPLOAD_FOLDER or bundled static/uploads."""
+    safe_name = os.path.basename(filename)
+    candidate = os.path.join(app.config["UPLOAD_FOLDER"], safe_name)
+    if os.path.isfile(candidate):
+        return send_from_directory(app.config["UPLOAD_FOLDER"], safe_name)
+    bundled_dir = os.path.join(app.root_path, "static", "uploads")
+    return send_from_directory(bundled_dir, safe_name)
+
+
 # Run the development server when this script is run directly
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG", "1").lower() in ("1", "true", "yes"))

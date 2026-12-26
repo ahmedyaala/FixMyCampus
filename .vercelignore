@@ -1,0 +1,27 @@
+# Python / local environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.git/
+
+# Secrets & local files
+.env
+.env.*
+
+# Databases & local uploads
+*.db
+*.sqlite
+*.sqlite3
+*.db-*
+private_uploads/
+static/uploads/
+
+# Automated tests & maintenance scripts
+test_*.py
+csrf_test_helper.py
+check_db.py
+upgrade_db.py
+migrate_categories_and_priorities.py
+FINAL_PROJECT_AUDIT.md
+*.log
