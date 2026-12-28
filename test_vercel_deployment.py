@@ -17,10 +17,11 @@ class TestVercelDeploymentReadiness(unittest.TestCase):
 
         with open("vercel.json", "r", encoding="utf-8") as f:
             vc = json.load(f)
-        self.assertIn("rewrites", vc)
-        self.assertEqual(vc["rewrites"][0]["destination"], "/api/index")
-        self.assertIn("functions", vc)
-        self.assertIn("api/index.py", vc["functions"])
+        self.assertIn("builds", vc)
+        self.assertEqual(vc["builds"][0]["src"], "api/index.py")
+        self.assertEqual(vc["builds"][0]["use"], "@vercel/python")
+        self.assertIn("routes", vc)
+        self.assertEqual(vc["routes"][0]["dest"], "api/index.py")
 
         with open("requirements.txt", "r", encoding="utf-8") as f:
             reqs = f.read()
