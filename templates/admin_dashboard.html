@@ -769,9 +769,25 @@
                     .then(r => r.ok ? r.json() : null)
                     .then(data => {
                         if (data && data.history && data.history.length > 0) {
-                            histList.innerHTML = data.history.map(h =>
-                                `<div style="padding:0.35rem 0.5rem; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px;"><strong>${h.previous_priority} &rarr; ${h.new_priority}</strong> by <em>${h.admin_username}</em> (${h.changed_at})<br><span style="color:#475569;">Reason: ${h.change_reason}</span></div>`
-                            ).join('');
+                            const items = data.history.map(h => {
+                                const card = document.createElement('div');
+                                card.style.cssText = 'padding:0.35rem 0.5rem; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px;';
+                                const strong = document.createElement('strong');
+                                strong.textContent = `${h.previous_priority || ''} \u2192 ${h.new_priority || ''}`;
+                                const em = document.createElement('em');
+                                em.textContent = h.admin_username || '';
+                                const reasonSpan = document.createElement('span');
+                                reasonSpan.style.color = '#475569';
+                                reasonSpan.textContent = `Reason: ${h.change_reason || ''}`;
+                                card.appendChild(strong);
+                                card.appendChild(document.createTextNode(' by '));
+                                card.appendChild(em);
+                                card.appendChild(document.createTextNode(` (${h.changed_at || ''})`));
+                                card.appendChild(document.createElement('br'));
+                                card.appendChild(reasonSpan);
+                                return card;
+                            });
+                            histList.replaceChildren(...items);
                             histWrap.style.display = 'block';
                         }
                     }).catch(() => {});

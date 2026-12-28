@@ -12,6 +12,7 @@ import uuid
 from collections import defaultdict, deque
 from datetime import datetime
 from functools import wraps
+from urllib.parse import urlparse
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, send_from_directory
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -45,6 +46,8 @@ if not _secret_key:
 app.config["SECRET_KEY"] = _secret_key
 app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
 app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
+if app.config.get("MAX_CONTENT_LENGTH") is None:
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 
 # Detect Vercel serverless runtime where app.root_path (/var/task) is read-only and /tmp is writable
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
@@ -155,7 +158,21 @@ def get_db_connection():
     """
     conn = sqlite3.connect(DATABASE, timeout=15)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def _safe_next_url(next_url, fallback_url):
+    """Allow only relative in-app paths for post-login redirects."""
+    if not next_url:
+        return fallback_url
+    candidate = str(next_url).strip()
+    if not candidate.startswith("/") or candidate.startswith("//") or "\\" in candidate:
+        return fallback_url
+    parsed = urlparse(candidate)
+    if parsed.scheme or parsed.netloc:
+        return fallback_url
+    return candidate
 
 
 def init_db():
@@ -1216,8 +1233,8 @@ def student_login():
                     flash("First login detected: please set a new personal password before accessing your dashboard.", "warning")
                     return redirect(url_for("student_change_password"))
                 flash(f"Welcome back, {student['name']}!", "success")
-                next_url = request.args.get("next")
-                return redirect(next_url or url_for("dashboard"))
+                next_url = _safe_next_url(request.args.get("next"), url_for("dashboard"))
+                return redirect(next_url)
             elif student and student["active"] != 1:
                 error = "Your student account is currently inactive. Please contact the Administrator."
             else:
@@ -1496,8 +1513,8 @@ def staff_login():
                 from flask import get_flashed_messages
                 get_flashed_messages()
                 flash(f"Welcome back, {staff['name']}!", "success")
-                next_url = request.args.get("next")
-                return redirect(next_url or url_for("staff_dashboard"))
+                next_url = _safe_next_url(request.args.get("next"), url_for("staff_dashboard"))
+                return redirect(next_url)
             elif staff and staff["active"] != 1:
                 error = "Your staff account is currently inactive. Please contact the Administrator."
             elif staff and not staff["password_hash"]:
@@ -2041,8 +2058,8 @@ def admin_login():
             from flask import get_flashed_messages
             get_flashed_messages()  # Consume and discard all queued messages
             flash(f"Welcome back, {admin['username']}!", "success")
-            next_url = request.args.get("next")
-            return redirect(next_url or url_for("admin_dashboard"))
+            next_url = _safe_next_url(request.args.get("next"), url_for("admin_dashboard"))
+            return redirect(next_url)
         else:
             error = "Invalid username or password. Please try again."
 
