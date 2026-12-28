@@ -697,6 +697,18 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/privacy")
+def privacy_policy():
+    """Renders the FixMyCampus Privacy Policy page."""
+    return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms_conditions():
+    """Renders the FixMyCampus Terms and Conditions page."""
+    return render_template("terms.html")
+
+
 def _get_recent_complaints_for_duplicate_check(conn, limit: int = 150):
     """Fetches recent open-first complaints for local duplicate comparison."""
     rows = conn.execute("""

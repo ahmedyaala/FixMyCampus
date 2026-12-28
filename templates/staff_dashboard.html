@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff Dashboard - FixMyCampus</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -131,7 +132,7 @@
                     <span class="badge-pill" style="background:#dc2626; color:#ffffff; font-size:0.68rem; padding:0.06rem 0.42rem;">{{ unread_notifications_count }}</span>
                     {% endif %}
                 </a>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--primary-dark); background:var(--primary-soft); border:1px solid var(--primary-border); padding:0.28rem 0.65rem; border-radius:999px;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--primary-dark); background:var(--primary-soft); border:1px solid var(--primary-border); padding:0.28rem 0.65rem; border-radius: 4px;">
                     {{ staff.name }} ({{ staff.staff_code or ('STF-' ~ '%03d'|format(staff.id)) }})
                 </span>
                 <a href="/staff/logout" class="portal-nav-link danger-link">Logout</a>

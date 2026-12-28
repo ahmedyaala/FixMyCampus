@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Dashboard - FixMyCampus</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -37,7 +38,7 @@
             background: var(--primary-soft);
             border: 1px solid var(--primary-border);
             padding: 0.28rem 0.72rem;
-            border-radius: 999px;
+            border-radius: 4px;
         }
         .search-filter-form {
             display: flex;
@@ -84,7 +85,7 @@
         .filter-pill {
             height: 36px;
             padding: 0 0.78rem;
-            border-radius: 999px;
+            border-radius: 4px;
             border: 1px solid var(--border-light);
             background: var(--surface-subtle);
             color: var(--text-body);
@@ -123,13 +124,13 @@
             width: 64px;
             height: 6px;
             background: #e2e8f0;
-            border-radius: 999px;
+            border-radius: 4px;
             overflow: hidden;
         }
         .progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, #2563eb, #10b981);
-            border-radius: 999px;
+            background: #0284c7;
+            border-radius: 4px;
         }
         .modal-overlay {
             display: none;
@@ -621,6 +622,7 @@
 
     <footer class="footer">
         <p>&copy; 2026 FixMyCampus &mdash; Smart Campus Issue Management Platform</p>
+        <div style="margin-top:0.35rem; font-size:0.78rem;"><a href="/privacy" style="color:#0284c7; text-decoration:none;">Privacy Policy</a> &bull; <a href="/terms" style="color:#0284c7; text-decoration:none;">Terms &amp; Conditions</a></div>
     </footer>
 
     <script>

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FixMyCampus — Smart Campus Issue &amp; Operations Platform</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -88,7 +89,7 @@
             color: var(--primary);
             background-color: var(--primary-tint);
             padding: 0.2rem 0.6rem;
-            border-radius: 999px;
+            border-radius: 4px;
             border: 1px solid var(--primary-border);
             letter-spacing: 0.2px;
         }
@@ -171,7 +172,7 @@
             background-color: var(--primary-tint);
             border: 1px solid var(--primary-border);
             padding: 0.35rem 0.9rem;
-            border-radius: 999px;
+            border-radius: 4px;
             margin-bottom: 1.25rem;
         }
 
@@ -388,7 +389,7 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
             padding: 0.2rem 0.55rem;
-            border-radius: 999px;
+            border-radius: 4px;
         }
 
         .portal-card.student .portal-tag { background: #eff6ff; color: #1d4ed8; }
@@ -692,7 +693,9 @@
                 <a href="/report">Report Issue</a> &bull;
                 <a href="/student/login">Student Login</a> &bull;
                 <a href="/staff/login">Staff Login</a> &bull;
-                <a href="/admin/login">Admin Login</a>
+                <a href="/admin/login">Admin Login</a> &bull;
+                <a href="/privacy">Privacy Policy</a> &bull;
+                <a href="/terms">Terms</a>
             </span>
         </div>
     </footer>

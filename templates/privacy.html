@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy — FixMyCampus</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .doc-shell { max-width: 820px; margin: 2.25rem auto; padding: 0 1.25rem; }
+        .doc-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+        .doc-eyebrow { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #0284c7; margin-bottom: 0.5rem; }
+        .doc-title { font-size: 1.75rem; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+        .doc-meta { font-size: 0.85rem; color: #64748b; padding-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; margin-bottom: 1.5rem; }
+        .doc-section { margin-bottom: 1.5rem; }
+        .doc-section h2 { font-size: 1.05rem; font-weight: 700; color: #0f172a; margin-bottom: 0.45rem; }
+        .doc-section p, .doc-section li { font-size: 0.9375rem; color: #334155; line-height: 1.65; }
+        .doc-section ul { padding-left: 1.25rem; margin-top: 0.35rem; }
+        .doc-footer { max-width: 820px; margin: 0 auto 2.5rem; padding: 1.25rem 1.25rem 0; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: #64748b; }
+        .doc-footer a { color: #0284c7; text-decoration: none; font-weight: 600; }
+        .doc-footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header class="portal-topbar">
+        <div class="portal-topbar-inner">
+            <a href="/" class="portal-brand" style="text-decoration:none;">
+                <span class="portal-brand-name">FixMy<span>Campus</span></span>
+                <span class="portal-role-pill">Institutional Portal</span>
+            </a>
+            <nav class="portal-nav-links">
+                <a href="/" class="portal-nav-link">Home</a>
+                <a href="/report" class="portal-nav-link">Report Issue</a>
+                <a href="/grievance/track" class="portal-nav-link">Track Grievance</a>
+                <a href="/student/login" class="portal-nav-link">Student Login</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="doc-shell">
+        <article class="doc-card">
+            <div class="doc-eyebrow">Institutional Policy</div>
+            <h1 class="doc-title">Privacy Policy</h1>
+            <div class="doc-meta">FixMyCampus Campus Operations &amp; Maintenance Platform</div>
+
+            <section class="doc-section">
+                <h2>1. Information Collected</h2>
+                <p>FixMyCampus collects only the information needed to operate campus maintenance and grievance workflows:</p>
+                <ul>
+                    <li><strong>Student Account Information:</strong> University Serial Number (USN), full name, institutional email address, department, and securely hashed login credentials.</li>
+                    <li><strong>Complaint &amp; Repair Records:</strong> Issue title, description, category, campus location, optional uploaded photos, status updates, and staff repair remarks.</li>
+                    <li><strong>Staff &amp; Admin Operational Data:</strong> Staff identifiers, department assignments, work progress notes, and repair expense receipts.</li>
+                    <li><strong>Anonymous Grievances:</strong> Submitted grievance details, optional evidence files, and a generated tracking code/PIN. Anonymous grievance records do not display student identity in staff or admin interfaces.</li>
+                </ul>
+            </section>
+
+            <section class="doc-section">
+                <h2>2. How Information Is Used</h2>
+                <p>Collected data is used strictly to route facility complaints to the appropriate maintenance department, track resolution progress, notify reporters of status changes, review repair expenses, and maintain an operational audit log.</p>
+            </section>
+
+            <section class="doc-section">
+                <h2>3. Access Control &amp; Visibility</h2>
+                <p>Access to records is separated by role:</p>
+                <ul>
+                    <li><strong>Students</strong> can view only their own submitted complaints and notifications.</li>
+                    <li><strong>Maintenance Staff</strong> can view work orders assigned to them and submit repair updates or expense claims.</li>
+                    <li><strong>Administrators</strong> manage triage, staff assignments, expense approvals, analytics, and system logs.</li>
+                </ul>
+            </section>
+
+            <section class="doc-section">
+                <h2>4. Session Cookies &amp; Security Controls</h2>
+                <p>FixMyCampus uses strictly necessary session cookies (<code>HttpOnly</code>, <code>SameSite=Lax</code>) for authenticated login sessions and Cross-Site Request Forgery (CSRF) protection. Passwords are stored using Werkzeug cryptographic hashes and are never stored or displayed in plaintext.</p>
+            </section>
+
+            <section class="doc-section">
+                <h2>5. Record Corrections &amp; Inquiries</h2>
+                <p>Students or staff who need account details corrected or deactivated should contact the campus FixMyCampus system administrator through their institutional office.</p>
+            </section>
+        </article>
+    </main>
+
+    <footer class="doc-footer">
+        <span>&copy; 2026 FixMyCampus. Institutional Facility &amp; Operations Management.</span>
+        <span>
+            <a href="/">Home</a> &bull;
+            <a href="/privacy">Privacy Policy</a> &bull;
+            <a href="/terms">Terms &amp; Conditions</a>
+        </span>
+    </footer>
+</body>
+</html>

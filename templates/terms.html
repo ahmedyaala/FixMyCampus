@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms &amp; Conditions — FixMyCampus</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <style>
+        .doc-shell { max-width: 820px; margin: 2.25rem auto; padding: 0 1.25rem; }
+        .doc-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+        .doc-eyebrow { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #0284c7; margin-bottom: 0.5rem; }
+        .doc-title { font-size: 1.75rem; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+        .doc-meta { font-size: 0.85rem; color: #64748b; padding-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; margin-bottom: 1.5rem; }
+        .doc-section { margin-bottom: 1.5rem; }
+        .doc-section h2 { font-size: 1.05rem; font-weight: 700; color: #0f172a; margin-bottom: 0.45rem; }
+        .doc-section p, .doc-section li { font-size: 0.9375rem; color: #334155; line-height: 1.65; }
+        .doc-section ul { padding-left: 1.25rem; margin-top: 0.35rem; }
+        .doc-footer { max-width: 820px; margin: 0 auto 2.5rem; padding: 1.25rem 1.25rem 0; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: #64748b; }
+        .doc-footer a { color: #0284c7; text-decoration: none; font-weight: 600; }
+        .doc-footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header class="portal-topbar">
+        <div class="portal-topbar-inner">
+            <a href="/" class="portal-brand" style="text-decoration:none;">
+                <span class="portal-brand-name">FixMy<span>Campus</span></span>
+                <span class="portal-role-pill">Institutional Portal</span>
+            </a>
+            <nav class="portal-nav-links">
+                <a href="/" class="portal-nav-link">Home</a>
+                <a href="/report" class="portal-nav-link">Report Issue</a>
+                <a href="/grievance/track" class="portal-nav-link">Track Grievance</a>
+                <a href="/student/login" class="portal-nav-link">Student Login</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="doc-shell">
+        <article class="doc-card">
+            <div class="doc-eyebrow">Platform Usage</div>
+            <h1 class="doc-title">Terms &amp; Conditions</h1>
+            <div class="doc-meta">FixMyCampus Campus Operations &amp; Maintenance Platform</div>
+
+            <section class="doc-section">
+                <h2>1. Purpose of the Platform</h2>
+                <p>FixMyCampus is provided as an institutional utility for reporting campus facility issues, tracking repair progress, and submitting confidential conduct grievances.</p>
+            </section>
+
+            <section class="doc-section">
+                <h2>2. User Responsibilities</h2>
+                <ul>
+                    <li>Provide accurate descriptions, locations, and supporting photos when reporting an issue.</li>
+                    <li>Keep account passwords confidential and update temporary passwords upon first login.</li>
+                    <li>Upload only relevant, lawful image or PDF files related to the reported issue or repair expense.</li>
+                </ul>
+            </section>
+
+            <section class="doc-section">
+                <h2>3. Prohibited Conduct</h2>
+                <p>Users must not submit intentionally false reports, spam submissions, offensive content, or attempt to bypass authentication, role permissions, or CSRF protections.</p>
+            </section>
+
+            <section class="doc-section">
+                <h2>4. Emergency Situations</h2>
+                <p>FixMyCampus is an operations and maintenance tracking system. Immediate life-safety, fire, or medical emergencies must be reported directly to campus security or emergency services in addition to logging a ticket.</p>
+            </section>
+
+            <section class="doc-section">
+                <h2>5. Administration &amp; Moderation</h2>
+                <p>Campus administrators may review, categorize, merge duplicate tickets, reject invalid submissions, or deactivate accounts that violate institutional usage policies.</p>
+            </section>
+        </article>
+    </main>
+
+    <footer class="doc-footer">
+        <span>&copy; 2026 FixMyCampus. Institutional Facility &amp; Operations Management.</span>
+        <span>
+            <a href="/">Home</a> &bull;
+            <a href="/privacy">Privacy Policy</a> &bull;
+            <a href="/terms">Terms &amp; Conditions</a>
+        </span>
+    </footer>
+</body>
+</html>

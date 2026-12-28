@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login - FixMyCampus</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -39,7 +40,6 @@
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: var(--bg-page);
-            background-image: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.06) 0%, rgba(248, 250, 252, 0) 58%);
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
@@ -98,7 +98,7 @@
             background: var(--primary-soft);
             border: 1px solid var(--primary-border);
             padding: 0.14rem 0.45rem;
-            border-radius: 999px;
+            border-radius: 4px;
         }
 
         .role-pill-row {
@@ -116,7 +116,7 @@
             background: var(--primary-soft);
             color: var(--primary);
             padding: 0.24rem 0.7rem;
-            border-radius: 999px;
+            border-radius: 4px;
             border: 1px solid var(--primary-border);
         }
 
