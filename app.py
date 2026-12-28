@@ -3291,6 +3291,162 @@ def admin_students_edit(student_id):
     return redirect(url_for("admin_students"))
 
 
+def _parse_xlsx_rows(file_bytes):
+    """Minimal stdlib-only .xlsx reader returning rows of cell strings from the first sheet."""
+    import zipfile
+    import xml.etree.ElementTree as ET
+
+    with zipfile.ZipFile(io.BytesIO(file_bytes)) as zf:
+        shared_strings = []
+        if "xl/sharedStrings.xml" in zf.namelist():
+            sst_root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+            for si in sst_root.iter():
+                if si.tag.endswith("}si") or si.tag == "si":
+                    parts = [t.text or "" for t in si.iter() if t.tag.endswith("}t") or t.tag == "t"]
+                    shared_strings.append("".join(parts))
+
+        sheet_name = "xl/worksheets/sheet1.xml"
+        if sheet_name not in zf.namelist():
+            candidates = sorted(n for n in zf.namelist() if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"))
+            if not candidates:
+                return []
+            sheet_name = candidates[0]
+
+        sheet_root = ET.fromstring(zf.read(sheet_name))
+        rows = []
+        for row_el in sheet_root.iter():
+            if not (row_el.tag.endswith("}row") or row_el.tag == "row"):
+                continue
+            row_cells = {}
+            max_col = -1
+            for c_el in row_el:
+                if not (c_el.tag.endswith("}c") or c_el.tag == "c"):
+                    continue
+                ref = c_el.attrib.get("r", "")
+                col_idx = 0
+                for ch in ref:
+                    if ch.isalpha():
+                        col_idx = col_idx * 26 + (ord(ch.upper()) - ord("A") + 1)
+                    else:
+                        break
+                col_idx = max(0, col_idx - 1) if ref else (max_col + 1)
+                max_col = max(max_col, col_idx)
+
+                cell_type = c_el.attrib.get("t", "")
+                val = ""
+                if cell_type == "inlineStr":
+                    val = "".join(t.text or "" for t in c_el.iter() if t.tag.endswith("}t") or t.tag == "t")
+                else:
+                    v_el = next((ch for ch in c_el if ch.tag.endswith("}v") or ch.tag == "v"), None)
+                    if v_el is not None and v_el.text is not None:
+                        if cell_type == "s":
+                            idx = int(v_el.text)
+                            val = shared_strings[idx] if 0 <= idx < len(shared_strings) else ""
+                        else:
+                            val = v_el.text
+                row_cells[col_idx] = val.strip()
+            if row_cells:
+                rows.append([row_cells.get(i, "") for i in range(max_col + 1)])
+        return rows
+
+
+@app.route("/admin/students/import", methods=["POST"])
+@admin_required
+def admin_students_import():
+    """Imports student accounts from an uploaded .xlsx or .csv file without duplicating existing USNs."""
+    upload = request.files.get("student_file")
+    if not upload or not upload.filename:
+        flash("Please choose an .xlsx or .csv student list file.", "error")
+        return redirect(url_for("admin_students"))
+
+    filename = secure_filename(upload.filename).lower()
+    if not (filename.endswith(".xlsx") or filename.endswith(".csv")):
+        flash("Unsupported file type. Please upload an .xlsx or .csv file.", "error")
+        return redirect(url_for("admin_students"))
+
+    raw_bytes = upload.read()
+    try:
+        if filename.endswith(".xlsx"):
+            rows = _parse_xlsx_rows(raw_bytes)
+        else:
+            text_stream = io.StringIO(raw_bytes.decode("utf-8-sig", errors="replace"))
+            rows = [[cell.strip() for cell in r] for r in csv.reader(text_stream)]
+    except Exception:
+        flash("Could not read the uploaded student file. Please verify the file format.", "error")
+        return redirect(url_for("admin_students"))
+
+    if len(rows) < 2:
+        flash("The uploaded file contains no student rows.", "error")
+        return redirect(url_for("admin_students"))
+
+    headers = [h.strip().lower() for h in rows[0]]
+    def _find_col(candidates):
+        for idx, h in enumerate(headers):
+            if any(c in h for c in candidates):
+                return idx
+        return None
+
+    usn_idx = _find_col(["usn", "college_id", "college id", "roll"])
+    name_idx = _find_col(["student name", "name"])
+    branch_idx = _find_col(["branch", "department", "dept"])
+    email_idx = _find_col(["email"])
+
+    if usn_idx is None or name_idx is None:
+        flash("Missing required columns. Expected 'USN' and 'Student Name' headers.", "error")
+        return redirect(url_for("admin_students"))
+
+    conn = get_db_connection()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    inserted = 0
+    skipped = 0
+    try:
+        for r in rows[1:]:
+            usn = (r[usn_idx] if usn_idx < len(r) else "").strip().upper()
+            name = (r[name_idx] if name_idx < len(r) else "").strip().upper()
+            if not usn or not name:
+                continue
+            dept = (r[branch_idx] if branch_idx is not None and branch_idx < len(r) else "").strip().upper()
+            email = (r[email_idx] if email_idx is not None and email_idx < len(r) else "").strip().lower()
+            if not email:
+                email = f"{usn.lower()}@anjuman.edu"
+
+            existing = conn.execute(
+                "SELECT id FROM students WHERE LOWER(college_id) = LOWER(?) OR LOWER(email) = LOWER(?)",
+                (usn, email),
+            ).fetchone()
+            if existing:
+                skipped += 1
+                continue
+
+            conn.execute(
+                """
+                INSERT INTO students (college_id, name, email, department, password_hash, active, created_at)
+                VALUES (?, ?, ?, ?, ?, 1, ?)
+                """,
+                (usn, name, email, dept, generate_password_hash(usn), now_str),
+            )
+            inserted += 1
+
+        log_activity(
+            conn,
+            "admin",
+            None,
+            "Bulk Student Import",
+            f"Imported {inserted} student account(s) ({skipped} existing skipped).",
+            "student",
+            None,
+        )
+        conn.commit()
+        flash(f"Imported {inserted} student account(s) successfully ({skipped} already existed).", "success")
+    except Exception:
+        conn.rollback()
+        flash("Student import failed and was rolled back.", "error")
+    finally:
+        conn.close()
+
+    return redirect(url_for("admin_students"))
+
+
 @app.route("/admin/students/<int:student_id>/toggle-status", methods=["POST"])
 @admin_required
 def admin_students_toggle(student_id):

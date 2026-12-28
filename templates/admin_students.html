@@ -45,7 +45,8 @@
                 <h1>Student Account Management</h1>
                 <p>Create and manage real student portal logins using hashed passwords.</p>
             </div>
-            <div class="header-actions">
+            <div class="header-actions" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn-secondary" onclick="document.getElementById('importStudentsModal').classList.add('active')">Import Excel / CSV</button>
                 <button type="button" class="btn-primary" onclick="document.getElementById('addStudentModal').classList.add('active')">+ Register Student</button>
             </div>
         </header>
@@ -171,6 +172,32 @@
                 <div class="modal-footer-bar">
                     <button type="button" class="btn-secondary" onclick="document.getElementById('editStudentModal').classList.remove('active')">Cancel</button>
                     <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Students Modal -->
+    <div class="modal-backdrop" id="importStudentsModal">
+        <div class="modal-card" style="max-width:480px;">
+            <div class="modal-header-bar">
+                <h2 style="font-size:1.05rem;font-weight:700;color:var(--text-heading);">Import Students (Excel / CSV)</h2>
+                <button type="button" class="btn-secondary" style="padding:0.25rem 0.6rem;" onclick="document.getElementById('importStudentsModal').classList.remove('active')">&times;</button>
+            </div>
+            <form method="POST" action="/admin/students/import" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body-stack">
+                    <p style="font-size:0.84rem; color:var(--text-muted); line-height:1.5;">
+                        Upload an <code>.xlsx</code> or <code>.csv</code> file with <strong>USN</strong>, <strong>Student Name</strong>, and optional <strong>Branch</strong> columns. Existing USNs are skipped safely.
+                    </p>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom:0.25rem;">Student List File (.xlsx or .csv) *</label>
+                        <input type="file" name="student_file" accept=".xlsx,.csv" class="form-control" style="width:100%;" required>
+                    </div>
+                </div>
+                <div class="modal-footer-bar">
+                    <button type="button" class="btn-secondary" onclick="document.getElementById('importStudentsModal').classList.remove('active')">Cancel</button>
+                    <button type="submit" class="btn-primary">Import Students</button>
                 </div>
             </form>
         </div>
