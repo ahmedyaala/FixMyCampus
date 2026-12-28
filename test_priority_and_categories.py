@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import unittest
 import sqlite3
 import re

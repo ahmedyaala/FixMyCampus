@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import csv
 import io
 import sqlite3

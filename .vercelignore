@@ -19,6 +19,7 @@ static/uploads/
 
 # Automated tests & maintenance scripts
 test_*.py
+tests_db_env.py
 csrf_test_helper.py
 check_db.py
 upgrade_db.py

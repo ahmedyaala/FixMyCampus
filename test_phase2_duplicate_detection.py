@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import sqlite3
 import unittest
 from datetime import datetime
@@ -18,7 +19,7 @@ class TestPhase2DuplicateDetection(unittest.TestCase):
         return [
             {
                 "id": 1001,
-                "tracking_id": "FMC-DUP001",
+                "tracking_id": "AITM-DUP001",
                 "issue_title": "Water tap leaking in 2nd floor boys washroom",
                 "issue_description": "Water pipe tap is leaking continuously near the sink on 2nd floor boys washroom.",
                 "issue_category": "Plumbing and Water",
@@ -28,7 +29,7 @@ class TestPhase2DuplicateDetection(unittest.TestCase):
             },
             {
                 "id": 1002,
-                "tracking_id": "FMC-DUP002",
+                "tracking_id": "AITM-DUP002",
                 "issue_title": "Classroom ceiling fan broken in Room 304",
                 "issue_description": "One classroom ceiling fan is not rotating and switch needs check.",
                 "issue_category": "Electrical and Electronics",
@@ -48,7 +49,7 @@ class TestPhase2DuplicateDetection(unittest.TestCase):
             location="Main Block 2nd Floor Washroom",
         )
         self.assertTrue(res["is_potential_duplicate"])
-        self.assertEqual(res["best_match"]["tracking_id"], "FMC-DUP001")
+        self.assertEqual(res["best_match"]["tracking_id"], "AITM-DUP001")
         self.assertGreaterEqual(res["best_match"]["similarity_score"], 0.80)
         print("[PASS] 1. Nearly identical complaint detected.")
 
@@ -62,7 +63,7 @@ class TestPhase2DuplicateDetection(unittest.TestCase):
             location="Main Block 2nd Floor Restroom",
         )
         self.assertTrue(res["is_potential_duplicate"], f"Expected duplicate match, got: {res}")
-        self.assertEqual(res["best_match"]["tracking_id"], "FMC-DUP001")
+        self.assertEqual(res["best_match"]["tracking_id"], "AITM-DUP001")
         print("[PASS] 2. Same issue with different wording/typos detected.")
 
     def test_03_unrelated_complaints_not_flagged(self):
@@ -106,7 +107,7 @@ class TestPhase2DuplicateDetection(unittest.TestCase):
             existing_complaints=self._sample_corpus(),
             category="Plumbing and Water",
             exclude_id=1001,
-            exclude_tracking_id="FMC-DUP001",
+            exclude_tracking_id="AITM-DUP001",
         )
         self.assertFalse(self_res["is_potential_duplicate"])
         print("[PASS] 5. Empty description & self-exclusion handled safely.")

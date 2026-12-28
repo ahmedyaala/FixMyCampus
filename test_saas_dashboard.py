@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import sqlite3
 import re
 from app import app, DATABASE

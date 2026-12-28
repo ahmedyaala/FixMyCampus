@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import re
 import sqlite3
 import unittest
@@ -86,14 +87,16 @@ class TestTrackingIdPrefix(unittest.TestCase):
             self.assertRegex(c2["tracking_id"], rf"^AITM-{year_str}-\d{{5,}}$")
             self.assertEqual(int(c2["tracking_id"].split("-")[-1]), int(c1["tracking_id"].split("-")[-1]) + 1)
 
-            # 3. Admin Dashboard shows AITM- ID and assigns c1 -> Staff; also verifies legacy FMC- ID still works
-            legacy_row = conn.execute("SELECT tracking_id FROM complaints WHERE tracking_id LIKE 'FMC-%' ORDER BY id ASC LIMIT 1").fetchone()
-            self.assertIsNotNone(legacy_row)
-            legacy_tid = legacy_row["tracking_id"]
+            # 3. Admin Dashboard shows AITM- ID and assigns c1 -> Staff; also verifies migrated AITM- IDs and zero FMC- remaining
+            legacy_count = conn.execute("SELECT COUNT(*) FROM complaints WHERE UPPER(tracking_id) LIKE 'FMC-%'").fetchone()[0]
+            self.assertEqual(legacy_count, 0, f"Found {legacy_count} unmigrated FMC- complaints!")
+            migrated_row = conn.execute("SELECT tracking_id FROM complaints WHERE tracking_id LIKE 'AITM-%' ORDER BY id ASC LIMIT 1").fetchone()
+            self.assertIsNotNone(migrated_row)
+            migrated_tid = migrated_row["tracking_id"]
 
-            r_leg_pub = self.client.get(f"/issue-status/{legacy_tid}")
-            self.assertEqual(r_leg_pub.status_code, 200)
-            self.assertIn(legacy_tid, r_leg_pub.data.decode("utf-8"))
+            r_mig_pub = self.client.get(f"/issue-status/{migrated_tid}")
+            self.assertEqual(r_mig_pub.status_code, 200)
+            self.assertIn(migrated_tid, r_mig_pub.data.decode("utf-8"))
 
             r_new_pub = self.client.get(f"/issue-status/{c1['tracking_id']}")
             self.assertEqual(r_new_pub.status_code, 200)
@@ -105,8 +108,12 @@ class TestTrackingIdPrefix(unittest.TestCase):
             self.assertIn("AITM-000000", adm_dash_html)
 
             self.client.post(f"/admin/complaint/{c1['id']}/assign", data={"staff_id": str(created_stf_id)})
-            self.assertEqual(self.client.get(f"/complaint/{legacy_tid}").status_code, 200)
+            self.assertEqual(self.client.get(f"/complaint/{migrated_tid}").status_code, 200)
+            self.assertEqual(self.client.get(f"/complaint/{migrated_tid.lower()}").status_code, 200)
             self.assertEqual(self.client.get(f"/complaint/{c1['tracking_id']}").status_code, 200)
+            csv_text = self.client.get("/admin/reports/complaints.csv").data.decode("utf-8")
+            self.assertIn(c1["tracking_id"], csv_text)
+            self.assertNotIn("FMC-", csv_text)
             self.client.get("/admin/logout")
 
             # 4. Staff Dashboard displays new AITM- ID
@@ -137,7 +144,7 @@ class TestTrackingIdPrefix(unittest.TestCase):
                 conn.execute("DELETE FROM grievance_updates WHERE grievance_id = ?", (g_row["id"],))
                 conn.execute("DELETE FROM grievances WHERE id = ?", (g_row["id"],))
                 conn.commit()
-            print(f"[PASS] AITM IDs ({c1['tracking_id']}, {c2['tracking_id']}) verified across success, Student, Staff, Admin & tracking views; legacy {legacy_tid} still works.")
+            print(f"[PASS] AITM IDs ({c1['tracking_id']}, {c2['tracking_id']}) verified across success, Student, Staff, Admin, CSV & tracking views; {migrated_tid} migrated with 0 FMC- left.")
         finally:
             conn.execute("DELETE FROM activity_logs WHERE id > ?", (max_act_id,))
             conn.execute("DELETE FROM notifications WHERE id > ?", (max_notif_id,))

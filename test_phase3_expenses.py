@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import io
 import os
 import sqlite3
@@ -110,7 +111,7 @@ class TestPhase3RepairExpenses(unittest.TestCase):
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'In Progress', ?, 'High', ?, ?)
                 """,
                 (
-                    "FMC-P3T001", stu_id, "Phase3 Student", "p3student@test.local",
+                    "AITM-P3T001", stu_id, "Phase3 Student", "p3student@test.local",
                     "Phase 3 Switchboard Burn Repair", "Electrical and Electronics",
                     "Block C Lab 2", "Switchboard burnt out and needs MCB and copper wire replacement.",
                     now_str, dept_id, staff1_id,
@@ -129,7 +130,7 @@ class TestPhase3RepairExpenses(unittest.TestCase):
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'In Progress', ?, 'Medium', ?, ?)
                 """,
                 (
-                    "FMC-P3T002", stu_id, "Phase3 Student", "p3student@test.local",
+                    "AITM-P3T002", stu_id, "Phase3 Student", "p3student@test.local",
                     "Phase 3 Pipe Valve Replacement", "Plumbing and Water",
                     "Block B Washroom", "Main valve leaking and needs replacement.",
                     now_str, dept_id, staff2_id,
@@ -145,8 +146,8 @@ class TestPhase3RepairExpenses(unittest.TestCase):
 
             # Staff 1 dashboard shows ONLY comp1 in expense selector, NOT comp2
             dash_html = self.client.get("/staff/dashboard").data.decode("utf-8")
-            self.assertIn("FMC-P3T001", dash_html)
-            self.assertNotIn("FMC-P3T002", dash_html)
+            self.assertIn("AITM-P3T001", dash_html)
+            self.assertNotIn("AITM-P3T002", dash_html)
 
             # 2 & 9 (Valid receipt): Staff 1 submits valid expense with receipt PNG
             valid_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01"
@@ -395,7 +396,7 @@ class TestPhase3RepairExpenses(unittest.TestCase):
                     self.assertIn("Emergency Transport Van", f_html)
 
             all_exp_html = self.client.get("/admin/expenses").data.decode("utf-8")
-            self.assertIn("931.50", all_exp_html)  # total submitted for FMC-P3T001 (751.50 + 180.00)
+            self.assertIn("931.50", all_exp_html)  # total submitted for AITM-P3T001 (751.50 + 180.00)
             self.assertIn("751.50", all_exp_html)  # approved / paid total
 
             adm_dash_html = self.client.get("/admin/dashboard").data.decode("utf-8")

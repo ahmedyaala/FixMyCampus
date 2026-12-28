@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import sqlite3
 from werkzeug.security import check_password_hash
 from app import app, DATABASE
@@ -70,7 +71,7 @@ assert b'Complaints by Category' in res_admin_dash.data
 assert b'Complaints by Status' in res_admin_dash.data
 assert b'categoryChart' in res_admin_dash.data
 assert b'statusChart' in res_admin_dash.data
-assert b'FMC-' in res_admin_dash.data
+assert b'AITM-' in res_admin_dash.data
 assert b'Manage' in res_admin_dash.data
 print("[PASS] 6. Admin Dashboard loads with live metrics, analytics charts, and management controls.")
 

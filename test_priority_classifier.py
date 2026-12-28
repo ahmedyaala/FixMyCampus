@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import sqlite3
 import unittest
 from werkzeug.security import generate_password_hash

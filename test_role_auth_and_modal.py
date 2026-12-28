@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import io
 import os
 import sqlite3
@@ -189,7 +190,7 @@ class TestRoleAuthAndAdminModal(unittest.TestCase):
         self.assertEqual(res_stu_dash.status_code, 200)
         stu_html = res_stu_dash.data.decode('utf-8')
         self.assertIn(own_comp['tracking_id'], stu_html)
-        self.assertNotIn('FMC-CE6E9EE6', stu_html)  # Isolation: cannot see other student's complaint
+        self.assertNotIn('AITM-CE6E9EE6', stu_html)  # Isolation: cannot see other student's complaint
         self.assertIn('Student Dashboard', stu_html)
         self.assertIn('Report Issue', stu_html)
         self.assertIn('My Complaints', stu_html)
@@ -204,7 +205,7 @@ class TestRoleAuthAndAdminModal(unittest.TestCase):
         self.assertEqual(self.client.get('/admin/dashboard').status_code, 403)
         self.assertEqual(self.client.get('/admin/students').status_code, 403)
         self.assertEqual(self.client.get('/staff/dashboard').status_code, 403)
-        self.assertEqual(self.client.get('/complaint/FMC-CE6E9EE6').status_code, 403)
+        self.assertEqual(self.client.get('/complaint/AITM-CE6E9EE6').status_code, 403)
 
         # Student logout
         res_stu_logout = self.client.get('/student/logout')
@@ -260,7 +261,7 @@ class TestRoleAuthAndAdminModal(unittest.TestCase):
         self.assertEqual(res_stf_dash.status_code, 200)
         stf_html = res_stf_dash.data.decode('utf-8')
         self.assertIn(own_comp['tracking_id'], stf_html)
-        self.assertNotIn('FMC-CE6E9EE6', stf_html)
+        self.assertNotIn('AITM-CE6E9EE6', stf_html)
         self.assertIn('Staff Dashboard', stf_html)
         self.assertIn('Assigned Work', stf_html)
         self.assertIn('Completed Work', stf_html)

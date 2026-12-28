@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import sqlite3
 from app import app, DATABASE, VALID_STATUSES
 from csrf_test_helper import CsrfClient
@@ -111,7 +112,7 @@ with client:
     print("\n--- Testing Persistence & Display on Admin Dashboard ---")
     res_dash = client.get('/admin/dashboard')
     assert res_dash.status_code == 200
-    assert b'FMC-' in res_dash.data
+    assert b'AITM-' in res_dash.data
     # Check that the dropdown has selected="selected" for In Progress
     assert b'selected' in res_dash.data
     print("[PASS] Admin dashboard reflects updated status and persists across page reloads.")

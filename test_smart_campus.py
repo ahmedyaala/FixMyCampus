@@ -1,3 +1,4 @@
+import tests_db_env  # noqa: F401
 import unittest
 import sqlite3
 from app import app, get_db_connection, VALID_CATEGORIES
@@ -176,7 +177,7 @@ class TestSmartCampusUpgrade(unittest.TestCase):
         self.assertIn("Work Progress", dash_html)
         self.assertIn("Department &amp; Allocation", dash_html)
 
-        # 2. Student Tracking Detail Page (Amina's complaint FMC-14C2F17B)
+        # 2. Student Tracking Detail Page (Amina's complaint AITM-14C2F17B)
         conn = get_db_connection()
         sample = conn.execute("SELECT tracking_id FROM complaints WHERE student_email = 'amina.k@campus.edu' ORDER BY id ASC LIMIT 1").fetchone()
         tracking_id = sample["tracking_id"]

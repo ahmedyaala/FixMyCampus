@@ -581,12 +581,26 @@ def verify_csrf_token():
     return None
 
 
+@app.before_request
+def enforce_student_password_change():
+    """Redirects students who are still on their initial USN password to set a personal password."""
+    if (
+        session.get("user_role") == "student"
+        and session.get("student_logged_in")
+        and session.get("force_password_change")
+    ):
+        if request.endpoint not in {"student_change_password", "student_logout", "static", "serve_uploaded_photo"}:
+            return redirect(url_for("student_change_password"))
+    return None
+
+
 def clear_auth_session():
     """Clears all role authentication session variables safely."""
     for key in [
         "user_role",
         "admin_logged_in", "admin_username",
         "student_logged_in", "student_id", "student_name", "student_email", "student_college_id", "student_department",
+        "force_password_change",
         "staff_logged_in", "staff_id", "staff_name", "staff_email", "staff_code", "staff_department_id"
     ]:
         session.pop(key, None)
@@ -745,7 +759,7 @@ def issue_public_status(tracking_id):
         FROM complaints c
         LEFT JOIN departments d ON c.assigned_department_id = d.id
         LEFT JOIN complaints orig ON c.duplicate_of_id = orig.id
-        WHERE c.tracking_id = ?
+        WHERE LOWER(c.tracking_id) = LOWER(?)
     """, (tracking_id.strip(),)).fetchone()
     conn.close()
 
@@ -1166,6 +1180,8 @@ def student_register():
 def student_login():
     """Handles Student authentication using email or college ID and password."""
     if session.get("user_role") == "student" and session.get("student_logged_in"):
+        if session.get("force_password_change"):
+            return redirect(url_for("student_change_password"))
         return redirect(url_for("dashboard"))
 
     error = None
@@ -1192,8 +1208,13 @@ def student_login():
                 session["student_email"] = student["email"]
                 session["student_college_id"] = student["college_id"]
                 session["student_department"] = student["department"] or ""
+                needs_pw_change = bool(student["college_id"]) and check_password_hash(student["password_hash"], student["college_id"])
+                session["force_password_change"] = needs_pw_change
                 from flask import get_flashed_messages
                 get_flashed_messages()
+                if needs_pw_change:
+                    flash("First login detected: please set a new personal password before accessing your dashboard.", "warning")
+                    return redirect(url_for("student_change_password"))
                 flash(f"Welcome back, {student['name']}!", "success")
                 next_url = request.args.get("next")
                 return redirect(next_url or url_for("dashboard"))
@@ -1203,6 +1224,63 @@ def student_login():
                 error = "Invalid Student Email / College ID or password. Please try again."
 
     return render_template("student_login.html", error=error)
+
+
+@app.route("/student/change-password", methods=["GET", "POST"])
+@student_required
+def student_change_password():
+    """Forces first-time imported students (and allows students) to set a new personal password."""
+    student_id = session.get("student_id")
+    college_id = (session.get("student_college_id") or "").strip().upper()
+    student_name = session.get("student_name", "")
+    error = None
+
+    if request.method == "POST":
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if len(new_password) < 6:
+            error = "New password must be at least 6 characters long."
+        elif new_password != confirm_password:
+            error = "Passwords do not match. Please re-enter carefully."
+        elif college_id and new_password.strip().upper() == college_id:
+            error = "For security, your new password cannot be the same as your USN / College ID."
+        else:
+            conn = get_db_connection()
+            conn.execute(
+                "UPDATE students SET password_hash = ? WHERE id = ?",
+                (generate_password_hash(new_password), student_id),
+            )
+            log_activity(
+                conn,
+                "student",
+                student_id,
+                "Student Password Updated",
+                f"Student {college_id} updated their password.",
+                "student",
+                student_id,
+            )
+            conn.commit()
+            conn.close()
+            session["force_password_change"] = False
+            flash("Password updated successfully! Welcome to FixMyCampus.", "success")
+            return redirect(url_for("dashboard"))
+
+        return render_template(
+            "student_change_password.html",
+            error=error,
+            student_name=student_name,
+            college_id=college_id,
+            forced=bool(session.get("force_password_change")),
+        ), 400
+
+    return render_template(
+        "student_change_password.html",
+        error=error,
+        student_name=student_name,
+        college_id=college_id,
+        forced=bool(session.get("force_password_change")),
+    )
 
 
 @app.route("/student/logout")
@@ -1346,7 +1424,7 @@ def complaint_details(tracking_id):
         FROM complaints c
         LEFT JOIN staff s ON c.assigned_staff_id = s.id
         LEFT JOIN departments d ON c.assigned_department_id = d.id
-        WHERE c.tracking_id = ?
+        WHERE LOWER(c.tracking_id) = LOWER(?)
     """, (tracking_id.strip(),)).fetchone()
     conn.close()
 
@@ -1994,7 +2072,7 @@ def execute_status_update(complaint_identifier, new_status, admin_remarks=None):
     if str(complaint_identifier).isdigit():
         complaint = cursor.execute("SELECT * FROM complaints WHERE id = ?", (int(complaint_identifier),)).fetchone()
     else:
-        complaint = cursor.execute("SELECT * FROM complaints WHERE tracking_id = ?", (str(complaint_identifier).strip(),)).fetchone()
+        complaint = cursor.execute("SELECT * FROM complaints WHERE LOWER(tracking_id) = LOWER(?)", (str(complaint_identifier).strip(),)).fetchone()
 
     if not complaint:
         conn.close()
