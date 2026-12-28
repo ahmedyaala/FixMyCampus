@@ -1222,13 +1222,34 @@ def student_login():
             error = "Please enter your Student Email or College ID and password."
         else:
             conn = get_db_connection()
-            student = conn.execute("""
+            candidates = conn.execute("""
                 SELECT * FROM students
-                WHERE LOWER(email) = LOWER(?) OR LOWER(college_id) = LOWER(?)
-            """, (identifier, identifier)).fetchone()
+                WHERE LOWER(email) = LOWER(?)
+                   OR LOWER(college_id) = LOWER(?)
+                   OR LOWER(TRIM(name)) = LOWER(?)
+            """, (identifier, identifier, identifier)).fetchall()
             conn.close()
 
-            if student and student["active"] == 1 and check_password_hash(student["password_hash"], password):
+            def _verify_student_password(row, raw_pw):
+                if not raw_pw or not row["password_hash"]:
+                    return False
+                if check_password_hash(row["password_hash"], raw_pw):
+                    return True
+                cid = (row["college_id"] or "").strip()
+                if cid and raw_pw.strip().upper() == cid.upper() and check_password_hash(row["password_hash"], cid):
+                    return True
+                return False
+
+            student = next(
+                (c for c in candidates if c["active"] == 1 and _verify_student_password(c, password)),
+                None,
+            )
+            inactive_match = next(
+                (c for c in candidates if c["active"] != 1 and _verify_student_password(c, password)),
+                None,
+            )
+
+            if student:
                 clear_auth_session()
                 session["user_role"] = "student"
                 session["student_logged_in"] = True
@@ -1247,10 +1268,10 @@ def student_login():
                 flash(f"Welcome back, {student['name']}!", "success")
                 next_url = _safe_next_url(request.args.get("next"), url_for("dashboard"))
                 return redirect(next_url)
-            elif student and student["active"] != 1:
+            elif inactive_match:
                 error = "Your student account is currently inactive. Please contact the Administrator."
             else:
-                error = "Invalid Student Email / College ID or password. Please try again."
+                error = "Invalid Student Name / USN / Email or password. Please try again."
 
     return render_template("student_login.html", error=error)
 
